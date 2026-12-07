@@ -1015,3 +1015,128 @@ document.querySelectorAll('.admin-tabs__btn').forEach((btn) => {
   await loadData();
   setAdminMode('view');
 })();
+
+// ── Анонимный топ сотрудников (только админка) ──
+(function () {
+  const dialog = document.getElementById('top-dialog');
+  if (!dialog) return;
+  const openBtn = document.getElementById('btn-top');
+  const weekLabel = document.getElementById('top-week-label');
+  const hoursChart = document.getElementById('top-hours-chart');
+  const punctualChart = document.getElementById('top-punctual-chart');
+  const foot = document.getElementById('top-foot');
+  const DAY_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  const MEDALS = ['🥇', '🥈', '🥉'];
+
+  let week = '';
+
+  function fmt(n) {
+    return String(Math.round(n * 10) / 10).replace('.', ',');
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function emptyState(container, text) {
+    container.replaceChildren(el('p', 'top-empty', text));
+  }
+
+  function renderHours(data) {
+    if (!data.hours.length) return emptyState(hoursChart, 'За эту неделю пока никто не заполнил часы.');
+    // запас справа, чтобы линия нормы не прижималась к краю
+    const scaleMax = Math.max(data.hours_norm, ...data.hours.map((row) => row.total)) * 1.12;
+    hoursChart.replaceChildren();
+    data.hours.forEach((row, index) => {
+      const line = el('div', 'top-row');
+      line.style.setProperty('--delay', `${Math.min(index, 14) * 45}ms`);
+      const track = el('div', 'top-track');
+      [['project', row.project], ['admin', row.admin], ['other', row.other]].forEach(([kind, value]) => {
+        if (value <= 0) return;
+        const seg = el('span', `top-seg top-seg--${kind}`);
+        seg.style.width = `${(value / scaleMax) * 100}%`;
+        seg.title = `${{ project: 'Проектные', admin: 'Административные', other: 'Остальное' }[kind]}: ${fmt(value)} ч`;
+        track.appendChild(seg);
+      });
+      const norm = el('i', 'top-norm');
+      norm.style.left = `${(data.hours_norm / scaleMax) * 100}%`;
+      track.appendChild(norm);
+      line.append(el('span', 'top-label', row.label), track, el('span', 'top-value', `${fmt(row.total)} ч`));
+      hoursChart.appendChild(line);
+    });
+  }
+
+  function renderPunctual(data) {
+    if (!data.punctual.length) return emptyState(punctualChart, 'Пока никто не набрал норму часов на этой неделе.');
+    const start = new Date(`${data.week_start}T00:00:00`).getTime();
+    const span = 5 * 24 * 3600 * 1000;
+    punctualChart.replaceChildren();
+    data.punctual.forEach((row, index) => {
+      const when = new Date(row.completed_at);
+      const frac = Math.min(1, Math.max(0, (when.getTime() - start) / span));
+      const line = el('div', 'top-row');
+      line.style.setProperty('--delay', `${Math.min(index, 14) * 45}ms`);
+      const track = el('div', 'top-track');
+      const seg = el('span', 'top-seg top-seg--fast');
+      seg.style.width = `${Math.max(6, (1 - frac) * 100)}%`;
+      track.appendChild(seg);
+      const time = `${DAY_NAMES[when.getDay()]} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+      line.append(
+        el('span', 'top-label', `${MEDALS[index] || ''} ${row.label}`.trim()),
+        track,
+        el('span', 'top-value', time)
+      );
+      punctualChart.appendChild(line);
+    });
+  }
+
+  async function load() {
+    weekLabel.textContent = typeof formatWeekLabel === 'function' ? formatWeekLabel(week) : week;
+    emptyState(hoursChart, 'Загрузка…');
+    emptyState(punctualChart, 'Загрузка…');
+    try {
+      const data = await api(`/api/top?week=${encodeURIComponent(week)}`);
+      renderHours(data);
+      renderPunctual(data);
+      foot.textContent = data.not_filled
+        ? `Ещё не набрали норму: ${data.not_filled} из ${data.people_count}`
+        : `Норму набрали все: ${data.people_count} из ${data.people_count}`;
+    } catch (error) {
+      emptyState(hoursChart, `Не удалось загрузить: ${error.message}`);
+      emptyState(punctualChart, '');
+    }
+  }
+
+  function showTab(name) {
+    dialog.querySelectorAll('.top-tabs__btn').forEach((btn) => {
+      btn.classList.toggle('top-tabs__btn--active', btn.dataset.topTab === name);
+    });
+    document.getElementById('top-hours').classList.toggle('hidden', name !== 'hours');
+    document.getElementById('top-punctual').classList.toggle('hidden', name !== 'punctual');
+  }
+
+  openBtn.addEventListener('click', () => {
+    week = (typeof weekPicker !== 'undefined' && weekPicker && weekPicker.getWeek()) || getCurrentWeekStart();
+    showTab('hours');
+    dialog.showModal();
+    load();
+  });
+  document.getElementById('top-close').addEventListener('click', () => dialog.close());
+  document.getElementById('top-prev').addEventListener('click', () => {
+    week = addWeeks(week, -1);
+    load();
+  });
+  document.getElementById('top-next').addEventListener('click', () => {
+    week = addWeeks(week, 1);
+    load();
+  });
+  dialog.querySelectorAll('.top-tabs__btn').forEach((btn) => {
+    btn.addEventListener('click', () => showTab(btn.dataset.topTab));
+  });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+})();

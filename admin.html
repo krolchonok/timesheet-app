@@ -85,6 +85,7 @@
 
       <div class="v2-chrome__actions">
         <button type="button" class="btn btn--secondary btn--small" id="btn-export">Экспорт CSV</button>
+        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Топ</button>
         <button type="button" class="btn btn--ghost btn--small" id="btn-holiday-settings">Новогодние настройки</button>
         <button type="button" class="theme-toggle" id="theme-toggle"></button>
         <button type="button" class="btn btn--ghost btn--small" id="btn-logout">Выйти</button>
@@ -167,6 +168,46 @@
     <div id="users-list" class="users-list"></div>
     <p class="empty-hint hidden" id="empty-hint">Задач пока нет</p>
   </div>
+
+  <dialog class="modal top-dialog" id="top-dialog" aria-labelledby="top-title">
+    <div class="top-dialog__inner">
+      <div class="top-dialog__head">
+        <div>
+          <p class="thanks-dialog__kicker">Анонимно · без имён</p>
+          <p class="modal__title" id="top-title">Топ сотрудников</p>
+        </div>
+        <button type="button" class="btn btn--ghost btn--small" id="top-close">Закрыть</button>
+      </div>
+
+      <div class="top-week">
+        <button type="button" class="week-picker__nav" id="top-prev" aria-label="Предыдущая неделя">←</button>
+        <span class="top-week__label" id="top-week-label"></span>
+        <button type="button" class="week-picker__nav" id="top-next" aria-label="Следующая неделя">→</button>
+      </div>
+
+      <div class="top-tabs" role="tablist">
+        <button type="button" class="top-tabs__btn top-tabs__btn--active" role="tab" data-top-tab="hours">Часы</button>
+        <button type="button" class="top-tabs__btn" role="tab" data-top-tab="punctual">Пунктуальность</button>
+      </div>
+
+      <section id="top-hours" class="top-panel">
+        <div class="top-legend">
+          <span><i class="top-dot top-dot--project"></i>Проектные</span>
+          <span><i class="top-dot top-dot--admin"></i>Административные</span>
+          <span><i class="top-dot top-dot--other"></i>Остальное</span>
+          <span><i class="top-dot top-dot--norm"></i>Норма 40 ч</span>
+        </div>
+        <div class="top-chart" id="top-hours-chart"></div>
+      </section>
+
+      <section id="top-punctual" class="top-panel hidden">
+        <p class="top-note">Кто раньше набрал норму часов на неделе. Время — по последней правке таблицы.</p>
+        <div class="top-chart" id="top-punctual-chart"></div>
+      </section>
+
+      <p class="top-foot" id="top-foot"></p>
+    </div>
+  </dialog>
 
   <dialog class="modal csv-export-dialog" id="csv-export-dialog" aria-labelledby="csv-export-title">
     <form>

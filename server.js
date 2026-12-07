@@ -1103,6 +1103,53 @@ app.delete('/api/thanks/:thanksId', adminRequired, (req, res) => {
   res.json({ ok: true });
 });
 
+// --- анонимный топ сотрудников: ни имён, ни ФИО в ответе ---
+app.get('/api/top', adminRequired, (req, res) => {
+  const week = parseWeekStart(req.query.week);
+  const people = db.prepare('SELECT name FROM people WHERE active = 1').all();
+  const stmt = db.prepare('SELECT * FROM tasks WHERE week_start = ? AND fio = ?');
+
+  const hours = [];
+  const punctual = [];
+  let notFilled = 0;
+  for (const person of people) {
+    const tasks = stmt.all(week, person.name);
+    const total = rowsNormHours(tasks);
+    if (total <= 0) {
+      notFilled += 1;
+      continue;
+    }
+    const sumDays = (t) => DAYS.reduce((acc, day) => acc + Number(t[day] || 0), 0);
+    const project = rowsProjectHours(tasks);
+    const admin = tasks
+      .filter((t) => !t.is_project && t.category === ADMIN_TASK_CATEGORY)
+      .reduce((acc, t) => acc + sumDays(t), 0);
+    hours.push({ total, project, admin, other: Math.max(0, total - project - admin) });
+
+    if (hoursProgress(total).hours_complete) {
+      const last = tasks
+        .filter((t) => sumDays(t) > 0)
+        .map((t) => t.updated_at)
+        .sort()
+        .pop();
+      if (last) punctual.push({ completed_at: `${last}Z`, total });
+    } else {
+      notFilled += 1;
+    }
+  }
+
+  hours.sort((a, b) => b.total - a.total);
+  punctual.sort((a, b) => a.completed_at.localeCompare(b.completed_at));
+  res.json({
+    week_start: week,
+    hours_norm: WEEKLY_HOURS_NORM,
+    people_count: people.length,
+    hours: hours.map((row, index) => ({ label: `Сотрудник ${index + 1}`, ...row })),
+    punctual: punctual.map((row, index) => ({ label: `Сотрудник ${index + 1}`, ...row })),
+    not_filled: notFilled,
+  });
+});
+
 // static assets: explicit allowlist only — never blanket-serve BASE_DIR
 // (that would also expose .env, data/timesheet.db, server.js, node_modules, etc.)
 const STATIC_FILES = ['styles.css', 'new.css', 'app.js', 'admin.js', 'login.js', 'api.js', 'week.js', 'table-resize.js', 'tour.js', 'new.js', 'schedule-import.js', 'feedback.js', 'holiday-garland.svg', 'holiday-tree.svg'];
