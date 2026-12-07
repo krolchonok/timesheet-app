@@ -17,8 +17,7 @@
   gap: 12px 16px;
   margin: -12px -16px 14px;
   padding: 12px 16px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   border-bottom: 2px solid var(--v2-grid-strong);
 }
 
@@ -694,18 +693,18 @@ html.holiday-anim-garland .holiday-garland {
   animation: holiday-garland-drop 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 
-html[data-holiday-garland] .holiday-garland ellipse {
-  transform-box: fill-box;
-  transform-origin: center top;
-  animation: holiday-bulb 1.5s ease-in-out infinite;
+.holiday-garland__glow {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 38px;
+  will-change: opacity;
+  animation: holiday-bulb 1.6s ease-in-out infinite;
 }
 
-html[data-holiday-garland] .holiday-garland ellipse:nth-of-type(3n) {
-  animation-delay: 0.25s;
-}
-
-html[data-holiday-garland] .holiday-garland ellipse:nth-of-type(3n+1) {
-  animation-delay: 0.5s;
+.holiday-garland__glow--b {
+  animation-delay: 0.8s;
 }
 
 html[data-holiday-tree] .holiday-tree {
@@ -715,6 +714,7 @@ html[data-holiday-tree] .holiday-tree {
   flex: 0 0 36px;
   transform-origin: 50% 100%;
   animation: holiday-tree-sway 3.4s ease-in-out infinite;
+  will-change: transform;
 }
 
 html.holiday-anim-tree .holiday-tree {
@@ -738,8 +738,26 @@ html.holiday-anim-tree .holiday-tree {
   position: fixed;
   inset: 0;
   z-index: 45;
+  overflow: hidden;
   pointer-events: none;
   opacity: 0;
+  contain: strict;
+}
+
+.holiday-snow i {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 45%, #e3eef5 100%);
+  box-shadow: 0 0 5px rgba(96, 140, 168, 0.65);
+  will-change: transform;
+  animation: holiday-snowfall linear infinite;
+}
+
+@keyframes holiday-snowfall {
+  0% { transform: translate3d(0, -4vh, 0); }
+  50% { transform: translate3d(var(--sway), 52vh, 0); }
+  100% { transform: translate3d(0, 106vh, 0); }
 }
 
 .holiday-snow.holiday-snow--in {
@@ -894,8 +912,8 @@ html.holiday-anim-tree .holiday-tree {
 }
 
 @keyframes holiday-bulb {
-  0%, 100% { filter: brightness(0.85); }
-  50% { filter: brightness(1.45) drop-shadow(0 0 3px rgba(255, 220, 120, 0.8)); }
+  0%, 100% { opacity: 0.05; }
+  50% { opacity: 0.85; }
 }
 
 @keyframes holiday-fade-in {
@@ -916,7 +934,8 @@ html.holiday-anim-tree .holiday-tree {
 @media (prefers-reduced-motion: reduce) {
   html.holiday-anim-garland .holiday-garland,
   html.holiday-anim-tree .holiday-tree,
-  html[data-holiday-garland] .holiday-garland ellipse,
+  .holiday-garland__glow,
+  .holiday-snow i,
   .holiday-snow,
   .holiday-burst,
   .holiday-intro--swap .holiday-intro__card {
@@ -981,7 +1000,6 @@ html.holiday-anim-tree .holiday-tree {
 .thanks-dialog::backdrop,
 .greeting-dialog::backdrop {
   background: rgba(15, 42, 32, 0.5);
-  backdrop-filter: blur(2px);
 }
 
 .thanks-dialog[open] {
@@ -1355,7 +1373,6 @@ html.holiday-anim-tree .holiday-tree {
 
 .top-dialog::backdrop {
   background: rgba(15, 42, 32, 0.5);
-  backdrop-filter: blur(2px);
 }
 
 .top-dialog[open] {
@@ -1531,4 +1548,13 @@ html.holiday-anim-tree .holiday-tree {
 
 @media (prefers-reduced-motion: reduce) {
   .top-dialog[open], .top-row, .top-seg { animation: none !important; }
+}
+
+/* Пока открыто окно, декор под ним не анимируем: меньше перерисовок */
+body:has(dialog[open]) .holiday-garland__glow,
+body:has(dialog[open]) .holiday-snow i,
+body:has(dialog[open]) .holiday-tree,
+body:has(dialog[open]) .tree-fab,
+body:has(dialog[open]) .thanks-btn--hint {
+  animation-play-state: paused;
 }

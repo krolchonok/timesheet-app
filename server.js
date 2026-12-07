@@ -1104,7 +1104,7 @@ app.delete('/api/thanks/:thanksId', adminRequired, (req, res) => {
 });
 
 // --- анонимный топ сотрудников: ни имён, ни ФИО в ответе ---
-app.get('/api/top', adminRequired, (req, res) => {
+app.get('/api/top', (req, res) => {
   const week = parseWeekStart(req.query.week);
   const people = db.prepare('SELECT name FROM people WHERE active = 1').all();
   const stmt = db.prepare('SELECT * FROM tasks WHERE week_start = ? AND fio = ?');
