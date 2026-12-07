@@ -651,7 +651,7 @@ async function importScheduleFile(file) {
     els.message.value = '';
     els.anon.checked = false;
     updateCounter();
-    els.send.textContent = 'Отправить спасибо';
+    els.send.textContent = 'Отправить пожалуйста';
     els.send.disabled = false;
     els.dialog.showModal();
   }
@@ -671,7 +671,7 @@ async function importScheduleFile(file) {
       els.send.textContent = 'Отправлено ✓';
       els.send.classList.add('thanks-sent');
       window.setTimeout(() => {
-        els.send.textContent = 'Отправить спасибо';
+        els.send.textContent = 'Отправить пожалуйста';
         els.send.classList.remove('thanks-sent');
         els.send.disabled = false;
       }, 1600);
@@ -707,7 +707,7 @@ async function importScheduleFile(file) {
       return;
     }
     lastGreetingId = 0;
-    showGreeting('Пока никто никого не поблагодарил. Скажите спасибо коллеге первым — и здесь появятся тёплые слова.', '');
+    showGreeting('Пока никто никого не поблагодарил. Скажите коллеге «пожалуйста» первым — и здесь появятся тёплые слова.', '');
     els.greetingTo.textContent = '';
     els.greetingNext.classList.add('hidden');
   }
@@ -751,9 +751,9 @@ async function importScheduleFile(file) {
     hint.setAttribute('role', 'status');
     hint.innerHTML = `
       <p class="thanks-dialog__kicker">Новое в табеле</p>
-      <p class="thanks-hint__title">Говорите коллегам спасибо</p>
+      <p class="thanks-hint__title">Говорите коллегам пожалуйста</p>
       <ul class="thanks-hint__list">
-        <li><b>✦ Спасибо</b> в шапке — отправьте коллеге открытку, при желании анонимно.</li>
+        <li><b>✦ Пожалуйста</b> в шапке — отправьте коллеге открытку, при желании анонимно.</li>
         <li><b>Ёлка</b> справа внизу — читайте тёплые слова, которые коллеги пишут друг другу.</li>
       </ul>
       <button type="button" class="btn btn--primary btn--small" id="thanks-hint-ok">Понятно</button>`;
