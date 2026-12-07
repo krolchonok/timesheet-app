@@ -1073,26 +1073,6 @@ app.post('/api/thanks', (req, res) => {
   res.status(201).json({ ok: true, id: cur.lastInsertRowid });
 });
 
-app.get('/api/thanks', (req, res) => {
-  const fio = String(req.query.fio || '').trim();
-  if (!fio) return res.status(400).json({ error: 'Укажите ФИО' });
-  const person = getActivePerson(fio);
-  if (!person) return res.json({ received: [], received_total: 0, sent_total: 0 });
-
-  const received = db.prepare(`
-    SELECT id, from_fio, to_fio, message, created_at, is_anonymous
-    FROM thanks WHERE to_fio = ?
-    ORDER BY id DESC LIMIT 30
-  `).all(person.name).map((row) => {
-    // анонимные: отправитель остаётся только в базе, наружу не отдаём
-    if (row.is_anonymous) row.from_fio = '';
-    return row;
-  });
-  const receivedTotal = db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE to_fio = ?').get(person.name).n;
-  const sentTotal = db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE from_fio = ?').get(person.name).n;
-  res.json({ received, received_total: receivedTotal, sent_total: sentTotal });
-});
-
 // случайное поздравление: кому и текст, отправитель не отдаётся
 app.get('/api/thanks/random', (req, res) => {
   const exclude = parseInt(req.query.exclude, 10) || 0;

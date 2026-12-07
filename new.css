@@ -960,22 +960,6 @@ html.holiday-anim-tree .holiday-tree {
   font-size: 0.9em;
 }
 
-.thanks-btn__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 99px;
-  background: #a03d4a;
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1;
-  animation: thanks-badge-pulse 2.2s ease-in-out infinite;
-}
-
 .thanks-dialog,
 .greeting-dialog {
   width: min(460px, calc(100% - 32px));
@@ -1002,7 +986,7 @@ html.holiday-anim-tree .holiday-tree {
 .thanks-dialog form {
   padding: 20px 20px 16px;
   border-top: 5px solid #a03d4a;
-  border-radius: 16px 16px 0 0;
+  border-radius: 16px;
 }
 
 .thanks-dialog__kicker {
@@ -1089,77 +1073,6 @@ html.holiday-anim-tree .holiday-tree {
   background: #3e9b6d;
   border-color: #3e9b6d;
   animation: thanks-sent-pop 0.4s ease both;
-}
-
-.thanks-inbox {
-  padding: 16px 20px 20px;
-  background: #eef4ee;
-  border-top: 1px solid #dce8dd;
-  border-radius: 0 0 16px 16px;
-}
-
-.thanks-inbox__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.thanks-inbox__head h3 {
-  margin: 0;
-  font-size: 0.92rem;
-  color: #1b6049;
-}
-
-.thanks-inbox__count {
-  padding: 1px 9px;
-  border-radius: 99px;
-  background: #1b6049;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.thanks-inbox__list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  max-height: 220px;
-  overflow: auto;
-  list-style: none;
-}
-
-.thanks-inbox__empty {
-  font-size: 0.84rem;
-  color: #5e7768;
-}
-
-.thanks-note {
-  padding: 9px 12px;
-  background: #fff;
-  border: 1px solid #dce8dd;
-  border-left: 3px solid #c49b58;
-  border-radius: 8px;
-}
-
-.thanks-note--new {
-  border-left-color: #a03d4a;
-  box-shadow: 0 0 0 2px rgba(160, 61, 74, 0.12);
-}
-
-.thanks-note__from {
-  margin: 0 0 2px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: #5e7768;
-}
-
-.thanks-note__text {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 .greeting-dialog {
@@ -1258,7 +1171,6 @@ html.holiday-anim-tree .holiday-tree {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thanks-btn__badge,
   .thanks-dialog[open],
   .greeting-dialog[open],
   .thanks-sent,
@@ -1331,4 +1243,66 @@ html.holiday-anim-tree .holiday-tree {
 
 @media (prefers-reduced-motion: reduce) {
   .tree-fab { animation: none !important; }
+}
+
+.thanks-hint {
+  position: fixed;
+  right: 20px;
+  bottom: 96px;
+  z-index: 60;
+  width: min(300px, calc(100% - 40px));
+  padding: 16px 16px 14px;
+  background: #fcfdf9;
+  color: #19382f;
+  border: 1px solid #c49b58;
+  border-top: 4px solid #a03d4a;
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(25, 56, 47, 0.32);
+  animation: thanks-dialog-in 0.4s cubic-bezier(0.22, 1.2, 0.36, 1) 0.2s both;
+}
+
+.thanks-hint::after {
+  content: "";
+  position: absolute;
+  right: 28px;
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  background: #fcfdf9;
+  border-right: 1px solid #c49b58;
+  border-bottom: 1px solid #c49b58;
+  transform: rotate(45deg);
+}
+
+.thanks-hint__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.thanks-hint__list {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.thanks-hint__list li + li {
+  margin-top: 6px;
+}
+
+.thanks-btn--hint,
+.tree-fab--hint {
+  animation: thanks-hint-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes thanks-hint-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 155, 88, 0.7); }
+  50% { box-shadow: 0 0 0 9px rgba(196, 155, 88, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thanks-hint,
+  .thanks-btn--hint,
+  .tree-fab--hint { animation: none !important; }
 }

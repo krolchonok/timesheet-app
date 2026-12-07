@@ -79,7 +79,6 @@ function updatePersonUi() {
   btnExport.disabled = !hasPerson;
   if (btnAddDowntime) btnAddDowntime.disabled = !hasPerson;
   if (btnVacation) btnVacation.disabled = !hasPerson;
-  if (typeof window.refreshThanksState === 'function') window.refreshThanksState();
   const btnImportSchedule = document.getElementById('btn-import-schedule');
   if (btnImportSchedule) btnImportSchedule.disabled = !hasPerson;
   if (!hasPerson) {
@@ -570,28 +569,9 @@ async function importScheduleFile(file) {
     'Отличная работа',
     'Спасибо, что объяснил(а)',
   ];
-  const GREETINGS = [
-    'Пусть дедлайны в новом году сдвигаются только в вашу пользу.',
-    'Желаем табелей, которые заполняются сами, и пятниц без срочных задач.',
-    'Пусть проекты закрываются вовремя, а часы сходятся с первого раза.',
-    'С Новым годом! Пусть в календаре будет больше отпусков, чем совещаний.',
-    'Пусть в новом году каждая задача получает понятное название и ровно столько часов, сколько нужно.',
-    'Желаем коллег, которые вовремя говорят «спасибо», и руководителей, которые вовремя говорят «согласовано».',
-    'Пусть 40 часов в неделю будут интересными, а остальное время — вашим.',
-    'Пусть новогоднее настроение задерживается дольше, чем статус «Редактируется».',
-    'Желаем ясных требований, спокойных релизов и тёплых слов от коллег.',
-    'Пусть в новом году все согласования приходят с первого раза, а гирлянды горят без перебоев.',
-    'С праздником! Пусть работа приносит удовольствие, а удовольствие — хорошие результаты.',
-    'Желаем стабильного интернета, быстрых ответов и отличной команды рядом.',
-    'Пусть все проекты в новом году заканчиваются так же приятно, как этот праздник.',
-    'Чтобы идеи находили время, время — силы, а силы — достойную награду.',
-    'Пусть следующая неделя начнётся с хорошей новости, а закончится заслуженным отдыхом.',
-    'Спасибо, что вы делаете этот коллектив лучше. С наступающим!',
-  ];
 
   const els = {
     open: document.getElementById('btn-thanks'),
-    badge: document.getElementById('thanks-badge'),
     dialog: document.getElementById('thanks-dialog'),
     form: document.getElementById('thanks-form'),
     from: document.getElementById('thanks-from'),
@@ -603,8 +583,6 @@ async function importScheduleFile(file) {
     close: document.getElementById('thanks-close'),
     send: document.getElementById('thanks-send'),
     anon: document.getElementById('thanks-anon'),
-    inboxCount: document.getElementById('thanks-inbox-count'),
-    inboxList: document.getElementById('thanks-inbox-list'),
     greetingBtn: document.getElementById('btn-greeting'),
     greetingDialog: document.getElementById('greeting-dialog'),
     greetingCard: document.getElementById('greeting-card'),
@@ -615,36 +593,9 @@ async function importScheduleFile(file) {
   };
   if (!els.dialog || !els.greetingDialog) return;
 
-  let lastGreeting = -1;
 
   function me() {
     return document.getElementById('person-select')?.value.trim() || '';
-  }
-
-  function seenKey(fio) {
-    return `timesheet-thanks-seen:${fio}`;
-  }
-
-  function lastSeenId(fio) {
-    try {
-      return parseInt(localStorage.getItem(seenKey(fio)) || '0', 10) || 0;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  function markSeen(fio, id) {
-    try {
-      localStorage.setItem(seenKey(fio), String(id));
-    } catch (_) {
-      /* ignore */
-    }
-  }
-
-  function formatDate(createdAt) {
-    const date = new Date(`${createdAt}Z`);
-    if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
   }
 
   function showError(text) {
@@ -654,48 +605,6 @@ async function importScheduleFile(file) {
 
   function updateCounter() {
     els.counter.textContent = `${els.message.value.length} / ${MAX_LENGTH}`;
-  }
-
-  async function loadInbox(markAsSeen) {
-    const fio = markAsSeen ? els.from.value : me();
-    if (!fio) {
-      if (markAsSeen) {
-        els.inboxCount.textContent = '0';
-        els.inboxList.replaceChildren();
-      }
-      return { received: [], received_total: 0 };
-    }
-    const data = await api(`/api/thanks?fio=${encodeURIComponent(fio)}`);
-    const seen = lastSeenId(fio);
-    const fresh = data.received.filter((item) => item.id > seen).length;
-
-    els.badge.textContent = fresh > 9 ? '9+' : String(fresh);
-    els.badge.classList.toggle('hidden', fresh === 0 || markAsSeen);
-
-    if (markAsSeen) {
-      els.inboxCount.textContent = String(data.received_total);
-      els.inboxList.replaceChildren();
-      if (!data.received.length) {
-        const empty = document.createElement('li');
-        empty.className = 'thanks-inbox__empty';
-        empty.textContent = 'Пока пусто. Скажите спасибо коллеге — возможно, он ответит тем же.';
-        els.inboxList.appendChild(empty);
-      }
-      data.received.forEach((item) => {
-        const li = document.createElement('li');
-        li.className = `thanks-note${item.id > seen ? ' thanks-note--new' : ''}`;
-        const from = document.createElement('p');
-        from.className = 'thanks-note__from';
-        from.textContent = `${item.from_fio || 'Аноним'} · ${formatDate(item.created_at)}`;
-        const text = document.createElement('p');
-        text.className = 'thanks-note__text';
-        text.textContent = item.message || 'Спасибо!';
-        li.append(from, text);
-        els.inboxList.appendChild(li);
-      });
-      if (data.received.length) markSeen(fio, data.received[0].id);
-    }
-    return data;
   }
 
   function fillSelect(select, placeholder, selected, exclude) {
@@ -745,13 +654,6 @@ async function importScheduleFile(file) {
     els.send.textContent = 'Отправить спасибо';
     els.send.disabled = false;
     els.dialog.showModal();
-    els.inboxList.replaceChildren();
-    els.inboxCount.textContent = '0';
-    try {
-      await loadInbox(true);
-    } catch (error) {
-      showError(error.message);
-    }
   }
 
   async function submitThanks(event) {
@@ -790,28 +692,24 @@ async function importScheduleFile(file) {
   }
 
   async function nextGreeting() {
-    let text = '';
-    let to = '';
+    let row = null;
     try {
-      const row = await api(`/api/thanks/random?exclude=${lastGreetingId}`);
-      if (row && row.message) {
-        lastGreetingId = row.id;
-        text = row.message;
-        to = row.to_fio || '';
-      }
+      row = await api(`/api/thanks/random?exclude=${lastGreetingId}`);
+      // единственное сообщение в базе: показываем его же снова
+      if (!row && lastGreetingId) row = await api('/api/thanks/random?exclude=0');
     } catch (_) {
-      /* запасной вариант ниже */
+      row = null;
     }
-    if (!text) {
-      // в базе ещё нет благодарностей с текстом — берём заготовленные
-      let index;
-      do {
-        index = Math.floor(Math.random() * GREETINGS.length);
-      } while (GREETINGS.length > 1 && index === lastGreeting);
-      lastGreeting = index;
-      text = GREETINGS[index];
+    if (row && row.message) {
+      lastGreetingId = row.id;
+      showGreeting(row.message, row.to_fio || '');
+      els.greetingNext.classList.remove('hidden');
+      return;
     }
-    showGreeting(text, to);
+    lastGreetingId = 0;
+    showGreeting('Пока никто никого не поблагодарил. Скажите спасибо коллеге первым — и здесь появятся тёплые слова.', '');
+    els.greetingTo.textContent = '';
+    els.greetingNext.classList.add('hidden');
   }
 
   function openGreeting() {
@@ -820,30 +718,13 @@ async function importScheduleFile(file) {
   }
 
   // Состояние кнопки зависит от выбранного сотрудника — вызывается из updatePersonUi.
-  let badgeFor = null;
-
-  window.refreshThanksState = function refreshThanksState(force) {
-    const fio = me();
-    if (!fio) {
-      badgeFor = null;
-      els.badge.classList.add('hidden');
-      return;
-    }
-    // render() вызывается при каждой правке — запрашиваем входящие только при смене человека.
-    if (!force && badgeFor === fio) return;
-    badgeFor = fio;
-    loadInbox(false).catch(() => {});
-  };
-
   fillChips();
   els.open.addEventListener('click', openThanks);
   els.close.addEventListener('click', () => els.dialog.close());
-  els.dialog.addEventListener('close', () => window.refreshThanksState(true));
   els.form.addEventListener('submit', submitThanks);
   els.from.addEventListener('change', () => {
     const keep = els.to.value;
     fillSelect(els.to, '— Выберите коллегу —', keep, els.from.value);
-    loadInbox(true).catch((error) => showError(error.message));
   });
   els.message.addEventListener('input', updateCounter);
   els.greetingBtn.addEventListener('click', openGreeting);
@@ -854,4 +735,50 @@ async function importScheduleFile(file) {
       if (e.target === dialog) dialog.close();
     });
   });
+
+  // Подсказка при первом открытии сайта
+  const HINT_KEY = 'timesheet-thanks-hint-seen';
+  function showThanksHint() {
+    try {
+      if (localStorage.getItem(HINT_KEY)) return;
+    } catch (_) {
+      return;
+    }
+    if (document.getElementById('thanks-hint')) return;
+    const hint = document.createElement('div');
+    hint.className = 'thanks-hint';
+    hint.id = 'thanks-hint';
+    hint.setAttribute('role', 'status');
+    hint.innerHTML = `
+      <p class="thanks-dialog__kicker">Новое в табеле</p>
+      <p class="thanks-hint__title">Говорите коллегам спасибо</p>
+      <ul class="thanks-hint__list">
+        <li><b>✦ Спасибо</b> в шапке — отправьте коллеге открытку, при желании анонимно.</li>
+        <li><b>Ёлка</b> справа внизу — читайте тёплые слова, которые коллеги пишут друг другу.</li>
+      </ul>
+      <button type="button" class="btn btn--primary btn--small" id="thanks-hint-ok">Понятно</button>`;
+    document.body.appendChild(hint);
+    els.open.classList.add('thanks-btn--hint');
+    document.getElementById('btn-greeting')?.classList.add('tree-fab--hint');
+    document.getElementById('thanks-hint-ok').addEventListener('click', () => {
+      try {
+        localStorage.setItem(HINT_KEY, '1');
+      } catch (_) {
+        /* ignore */
+      }
+      hint.remove();
+      els.open.classList.remove('thanks-btn--hint');
+      document.getElementById('btn-greeting')?.classList.remove('tree-fab--hint');
+    });
+  }
+
+  // не перекрываем новогоднее приветствие: ждём, пока оно закроется
+  let hintTries = 0;
+  (function waitForIntro() {
+    if (document.getElementById('holiday-intro') && hintTries++ < 90) {
+      window.setTimeout(waitForIntro, 1000);
+      return;
+    }
+    showThanksHint();
+  })();
 })();
