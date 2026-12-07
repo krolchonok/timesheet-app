@@ -18,7 +18,6 @@
     error: document.getElementById('snowball-error'),
     status: document.getElementById('snowball-status'),
     throw1: document.getElementById('snowball-throw'),
-    throw10: document.getElementById('snowball-throw10'),
     close: document.getElementById('snowball-close'),
     prefReceive: document.getElementById('snowball-pref-receive'),
     prefSound: document.getElementById('snowball-pref-sound'),
@@ -344,9 +343,14 @@
       setFlag(OFF_KEY, true);
       toast.remove();
     });
-    toast.append(text, off);
+    const hint = document.createElement('small');
+    hint.textContent = 'Кинуть снежок в ответ можно кнопкой «❄ Снежок» вверху';
+    const body = document.createElement('div');
+    body.className = 'snowfx-toast__body';
+    body.append(text, hint);
+    toast.append(body, off);
     document.body.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 9000);
+    window.setTimeout(() => toast.remove(), 12000);
     return toast;
   }
 
@@ -392,8 +396,6 @@
   }
 
   // ───────────── Диалог «Кинуть снежок» ─────────────
-  let thrown = 0;
-
   function fillSelect(select, placeholder, selected, exclude) {
     select.replaceChildren();
     const first = document.createElement('option');
@@ -418,7 +420,6 @@
 
   function openDialog() {
     showError('');
-    thrown = 0;
     els.status.textContent = '';
     fillSelect(els.from, '— Выберите себя —', me(), '');
     fillSelect(els.to, '— Выберите коллегу —', '', els.from.value);
@@ -426,35 +427,31 @@
     els.prefReceive.checked = !getFlag(OFF_KEY);
     els.prefSound.checked = !getFlag(MUTE_KEY);
     els.throw1.disabled = false;
-    els.throw10.disabled = false;
     els.dialog.showModal();
   }
 
-  async function throwBalls(count) {
+  async function throwBall() {
     showError('');
+    els.status.textContent = '';
     if (!els.from.value) return showError('Сначала выберите себя');
     if (!els.to.value) return showError('Выберите, в кого кидать');
     unlockAudio();
     els.throw1.disabled = true;
-    els.throw10.disabled = true;
     try {
-      const res = await api('/api/snowballs', {
+      await api('/api/snowballs', {
         method: 'POST',
         body: JSON.stringify({
           from_fio: els.from.value,
           to_fio: els.to.value,
           anonymous: els.anon.checked,
-          count,
         }),
       });
-      thrown += res.thrown || count;
-      els.status.textContent = `Заложено снежков для «${els.to.value}»: ${thrown} ❄`;
+      els.status.textContent = `Снежок для «${els.to.value}» заложен ❄ Прилетит при следующем открытии расписания`;
       playWhoosh(0.14, 0.45);
     } catch (error) {
       showError(error.message);
     } finally {
       els.throw1.disabled = false;
-      els.throw10.disabled = false;
     }
   }
 
@@ -462,9 +459,8 @@
   els.close.addEventListener('click', () => els.dialog.close());
   els.form.addEventListener('submit', (event) => {
     event.preventDefault();
-    throwBalls(1);
+    throwBall();
   });
-  els.throw10.addEventListener('click', () => throwBalls(10));
   els.from.addEventListener('change', () => fillSelect(els.to, '— Выберите коллегу —', els.to.value, els.from.value));
   els.prefReceive.addEventListener('change', () => setFlag(OFF_KEY, !els.prefReceive.checked));
   els.prefSound.addEventListener('change', () => {
@@ -478,5 +474,59 @@
     if (e.target === els.dialog) els.dialog.close();
   });
 
+  // ───────────── Подсказка: «здесь можно кинуть снежок» ─────────────
+  // Один раз на устройство, мягкая: пузырь под кнопкой без затемнения экрана.
+  const HINT_KEY = 'timesheet-snowball-hint-v1';
+  let hintEl = null;
+  let hintTimer = 0;
+
+  function placeHint() {
+    if (!hintEl) return;
+    const rect = els.open.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const width = Math.min(260, vw - 24);
+    const center = rect.left + rect.width / 2;
+    const left = Math.min(Math.max(center - width / 2, 12), vw - width - 12);
+    hintEl.style.width = `${width}px`;
+    hintEl.style.left = `${left}px`;
+    hintEl.style.top = `${rect.bottom + 14}px`;
+    hintEl.style.setProperty('--arrow-x', `${center - left}px`);
+  }
+
+  function hideHint(remember) {
+    if (remember) setFlag(HINT_KEY, true);
+    els.open.classList.remove('snow-btn--hint');
+    window.removeEventListener('resize', placeHint);
+    window.clearInterval(hintTimer);
+    hintEl?.remove();
+    hintEl = null;
+  }
+
+  async function showHint() {
+    if (getFlag(HINT_KEY)) return;
+    // не перебиваем приветствие, тур и диалоги
+    for (let i = 0; i < 120; i += 1) {
+      if (!document.getElementById('holiday-intro') && !document.querySelector('.thanks-tour, dialog[open]')) break;
+      await sleep(1000);
+    }
+    if (document.hidden || getFlag(HINT_KEY) || !els.open.offsetParent) return;
+
+    hintEl = document.createElement('div');
+    hintEl.className = 'snow-hint';
+    hintEl.setAttribute('role', 'note');
+    hintEl.innerHTML = '<p class="snow-hint__title">❄ Можно кинуть снежок!</p>'
+      + '<p class="snow-hint__text">Выберите коллегу — снежок прилетит ему на экран, когда он откроет расписание.</p>'
+      + '<button type="button" class="btn btn--primary btn--small snow-hint__ok">Понятно</button>';
+    document.body.appendChild(hintEl);
+    els.open.classList.add('snow-btn--hint');
+    placeHint();
+    window.addEventListener('resize', placeHint);
+    // шапка может достраиваться и сдвигаться — держим подсказку под кнопкой
+    hintTimer = window.setInterval(placeHint, 300);
+    hintEl.querySelector('.snow-hint__ok').addEventListener('click', () => hideHint(true));
+    els.open.addEventListener('click', () => hideHint(true), { once: true });
+  }
+
   deliver();
+  showHint();
 })();

@@ -1733,3 +1733,72 @@ body:has(dialog[open]) .thanks-btn--hint {
 .snowfx-toast__off:hover {
   background: #eef5fa;
 }
+
+.snowfx-toast__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snowfx-toast__body small {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #5e7768;
+}
+
+/* Подсказка про кнопку «Снежок» */
+.snow-btn--hint {
+  animation: snow-btn-pulse 1.4s ease-in-out infinite;
+  border-color: #5a9bc4;
+}
+
+@keyframes snow-btn-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(90, 155, 196, 0.55); }
+  50% { box-shadow: 0 0 0 8px rgba(90, 155, 196, 0); }
+}
+
+.snow-hint {
+  position: fixed;
+  z-index: 55;
+  padding: 12px 14px;
+  border: 1px solid #5a9bc4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(40, 80, 110, 0.28);
+  color: #19382f;
+  animation: thanks-dialog-in 0.3s ease both;
+}
+
+.snow-hint::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: var(--arrow-x, 50%);
+  width: 14px;
+  height: 14px;
+  border-top: 1px solid #5a9bc4;
+  border-left: 1px solid #5a9bc4;
+  background: #fff;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.snow-hint__title {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.snow-hint__text {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #4a6355;
+}
+
+body:has(dialog[open]) .snow-btn--hint {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-btn--hint { animation: none; }
+}

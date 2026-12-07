@@ -1133,10 +1133,9 @@ app.delete('/api/thanks/:thanksId', adminRequired, (req, res) => {
 });
 
 // --- снежки: бросаем сейчас, прилетают получателю при следующем открытии расписания ---
-// Дневных лимитов нет. Только технический потолок невыданных снежков на одного получателя,
-// чтобы не раздувать базу. Доставленные хранятся неделю и чистятся.
-const SNOWBALL_PENDING_CAP = 500;
-const SNOWBALL_MAX_PER_REQUEST = 50;
+// От одного человека одному получателю лежит не больше одного невыданного снежка:
+// пока тот не прилетел, второй не бросить. Дневных лимитов нет.
+// Доставленные хранятся неделю и чистятся.
 const SNOWBALL_SHOW_LIMIT = 60;
 const SNOWBALL_KEEP_DAYS = 7;
 
@@ -1148,24 +1147,17 @@ app.post('/api/snowballs', (req, res) => {
   if (!to) return res.status(400).json({ error: 'Выберите коллегу из списка' });
   if (from.name === to.name) return res.status(400).json({ error: 'Снежок в себя — это уже слишком. Выберите коллегу' });
 
-  const wanted = Math.min(Math.max(parseInt(payload.count, 10) || 1, 1), SNOWBALL_MAX_PER_REQUEST);
-  const waiting = db.prepare(
-    'SELECT COUNT(*) AS n FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL'
-  ).get(to.name).n;
-  const room = SNOWBALL_PENDING_CAP - waiting;
-  if (room <= 0) {
-    return res.status(429).json({ error: `${to.name} уже завален снежками по самую макушку. Подождите, пока он их получит` });
+  const already = db.prepare(
+    'SELECT COUNT(*) AS n FROM snowballs WHERE from_fio = ? AND to_fio = ? AND delivered_at IS NULL'
+  ).get(from.name, to.name).n;
+  if (already > 0) {
+    return res.status(409).json({ error: `Ваш снежок для «${to.name}» уже ждёт своего часа. Новый можно кинуть, когда он прилетит` });
   }
-  const count = Math.min(wanted, room);
-  const anonymous = payload.anonymous ? 1 : 0;
-  const now = utcNow();
-  const insert = db.prepare(
+
+  db.prepare(
     'INSERT INTO snowballs (from_fio, to_fio, is_anonymous, created_at) VALUES (?, ?, ?, ?)'
-  );
-  db.transaction(() => {
-    for (let i = 0; i < count; i += 1) insert.run(from.name, to.name, anonymous, now);
-  })();
-  res.status(201).json({ ok: true, thrown: count });
+  ).run(from.name, to.name, payload.anonymous ? 1 : 0, utcNow());
+  res.status(201).json({ ok: true, thrown: 1 });
 });
 
 // Забирает ожидающие снежки и сразу помечает их доставленными: показываются один раз.
