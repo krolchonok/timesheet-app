@@ -640,35 +640,80 @@
   margin-top: 0;
 }
 
-/* New Year: a single strand above the working tables, not over their cells. */
+/* New Year decorations: each piece is toggled on its own flag. */
+.holiday-garland,
+.holiday-tree {
+  display: none;
+}
+
 [data-theme="holiday"] .app--v2 {
   --v2-grid-strong: #8faa95;
 }
 
-[data-theme="holiday"] .app--v2 .v2-chrome {
-  padding-top: 40px;
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-  border-bottom-color: #b98f54;
+[data-theme="holiday"] body,
+[data-theme="holiday"] .app--v2 {
+  transition: background-color 0.7s ease, color 0.5s ease;
 }
 
-[data-theme="holiday"] .app--v2 .v2-chrome::before {
-  content: "";
+[data-theme="holiday"] .app--v2 .v2-chrome {
+  position: sticky;
+  overflow: visible;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border-bottom-color: #b98f54;
+  transition: background-color 0.6s ease, border-color 0.6s ease, padding-top 0.45s ease;
+}
+
+html[data-holiday-garland] .app--v2 .v2-chrome {
+  padding-top: 44px;
+}
+
+html[data-holiday-garland] .holiday-garland {
+  display: block;
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   height: 38px;
-  background: url("holiday-garland.svg") repeat-x top left;
   pointer-events: none;
+  z-index: 1;
+  transform-origin: top center;
 }
 
-[data-theme="holiday"] .app--v2 .brand::after {
-  content: "";
+html[data-holiday-garland] .holiday-garland svg {
   display: block;
-  width: 40px;
-  height: 50px;
-  flex: 0 0 40px;
-  background: url("holiday-tree.svg") no-repeat center / contain;
+  width: 100%;
+  height: 38px;
+}
+
+html.holiday-anim-garland .holiday-garland {
+  animation: holiday-garland-drop 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+html[data-holiday-garland] .holiday-garland ellipse {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: holiday-bulb 1.5s ease-in-out infinite;
+}
+
+html[data-holiday-garland] .holiday-garland ellipse:nth-of-type(3n) {
+  animation-delay: 0.25s;
+}
+
+html[data-holiday-garland] .holiday-garland ellipse:nth-of-type(3n+1) {
+  animation-delay: 0.5s;
+}
+
+html[data-holiday-tree] .holiday-tree {
+  display: block;
+  width: 36px;
+  height: 46px;
+  flex: 0 0 36px;
+  transform-origin: 50% 100%;
+  animation: holiday-tree-sway 3.4s ease-in-out infinite;
+}
+
+html.holiday-anim-tree .holiday-tree {
+  animation: holiday-tree-pop 0.8s cubic-bezier(0.22, 1.4, 0.36, 1) both;
 }
 
 [data-theme="holiday"] .app--v2 .brand__mark {
@@ -684,10 +729,204 @@
   color: var(--primary);
 }
 
+.holiday-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.holiday-snow.holiday-snow--in {
+  animation: holiday-fade-in 0.8s ease both;
+}
+
+.holiday-burst {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 46;
+}
+
+.holiday-burst--theme {
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(228, 196, 110, 0.45), transparent 46%),
+    radial-gradient(ellipse at 80% 0%, rgba(160, 61, 74, 0.22), transparent 42%);
+  animation: holiday-fade-out 1s ease both;
+}
+
+.holiday-burst--tree {
+  background: radial-gradient(circle at 72px 48px, rgba(230, 185, 94, 0.55), transparent 28%);
+  animation: holiday-fade-out 0.9s ease both;
+}
+
+.holiday-burst--garland {
+  background: linear-gradient(to bottom, rgba(228, 196, 110, 0.35), transparent 18%);
+  animation: holiday-fade-out 0.9s ease both;
+}
+
+.holiday-burst--snow {
+  background: radial-gradient(ellipse at 50% -20%, rgba(255, 255, 255, 0.55), transparent 50%);
+  animation: holiday-fade-out 1s ease both;
+}
+
+.holiday-intro {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 20px;
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.holiday-intro__card {
+  pointer-events: auto;
+  width: min(390px, 100%);
+  padding: 18px 18px 12px;
+  background: #fcfdf9;
+  color: #19382f;
+  border: 1px solid #c49b58;
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(25, 56, 47, 0.2);
+}
+
+.holiday-intro__kicker {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a03d4a;
+}
+
+.holiday-intro__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.holiday-intro__text {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #476558;
+}
+
+.holiday-intro__dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.holiday-intro__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #d5e0d6;
+}
+
+.holiday-intro__dot.is-active {
+  background: #1b6049;
+  transform: scale(1.15);
+}
+
+.holiday-intro__dot.is-done {
+  background: #c49b58;
+}
+
+.holiday-intro__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.holiday-intro__dismiss {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: #5e7768;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.holiday-settings .settings-check {
+  margin-bottom: 10px;
+}
+
+.holiday-settings .holiday-intro__actions {
+  margin-top: 6px;
+}
+
+.holiday-intro--swap .holiday-intro__card {
+  animation: holiday-card-in 0.28s ease both;
+}
+
+.holiday-intro--out {
+  animation: holiday-fade-out 0.28s ease both;
+}
+
+@keyframes holiday-garland-drop {
+  from { transform: translateY(-120%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes holiday-tree-pop {
+  0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+  62% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes holiday-tree-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes holiday-bulb {
+  0%, 100% { filter: brightness(0.85); }
+  50% { filter: brightness(1.45) drop-shadow(0 0 3px rgba(255, 220, 120, 0.8)); }
+}
+
+@keyframes holiday-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes holiday-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes holiday-card-in {
+  from { transform: translateY(10px); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.holiday-anim-garland .holiday-garland,
+  html.holiday-anim-tree .holiday-tree,
+  html[data-holiday-garland] .holiday-garland ellipse,
+  .holiday-snow,
+  .holiday-burst,
+  .holiday-intro--swap .holiday-intro__card {
+    animation: none !important;
+  }
+}
+
 @media (max-width: 900px) {
   .app--v2 .v2-chrome {
     position: static;
     backdrop-filter: none;
+  }
+
+  [data-theme="holiday"] .app--v2 .v2-chrome {
+    position: relative;
   }
 
   .app--v2 .v2-chrome__actions {

@@ -704,3 +704,347 @@ async function persistTaskOrder(orderedIds) {
     body: JSON.stringify({ ordered_ids: orderedIds }),
   });
 }
+
+(function () {
+  const FX_KEY = 'timesheet-holiday-fx';
+  const INTRO_KEY = 'timesheet-holiday-intro-seen';
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const DEFAULT_FX = { theme: false, tree: false, garland: false, snow: false };
+
+  function readFx() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(FX_KEY) || 'null');
+      if (parsed && typeof parsed === 'object') return { ...DEFAULT_FX, ...parsed };
+    } catch (_) {
+      /* ignore */
+    }
+    return { ...DEFAULT_FX };
+  }
+
+  function writeFx(fx) {
+    try {
+      localStorage.setItem(FX_KEY, JSON.stringify(fx));
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  function markIntroSeen() {
+    try {
+      localStorage.setItem(INTRO_KEY, '1');
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  function introSeen() {
+    try {
+      return localStorage.getItem(INTRO_KEY) === '1';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function setFlag(name, on) {
+    if (on) root.setAttribute(`data-holiday-${name}`, '1');
+    else root.removeAttribute(`data-holiday-${name}`);
+  }
+
+  function playBurst(kind) {
+    const burst = document.createElement('div');
+    burst.className = `holiday-burst holiday-burst--${kind}`;
+    burst.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(burst);
+    window.setTimeout(() => burst.remove(), 1200);
+  }
+
+  let snow = null;
+
+  function stopSnow() {
+    if (!snow) return;
+    snow.stop = true;
+    snow.canvas.remove();
+    snow = null;
+  }
+
+  function startSnow() {
+    if (snow || reduceMotion) {
+      if (reduceMotion) setFlag('snow', true);
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.className = 'holiday-snow';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    const flakes = [];
+    const state = { canvas, stop: false };
+    snow = state;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const count = Math.min(140, Math.round((canvas.width * canvas.height) / 14000));
+      flakes.length = 0;
+      for (let i = 0; i < count; i += 1) {
+        flakes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 0.8 + Math.random() * 2.4,
+          speed: 0.4 + Math.random() * 1.4,
+          drift: -0.4 + Math.random() * 0.8,
+          spin: Math.random() * Math.PI,
+          spinSpeed: 0.01 + Math.random() * 0.03,
+          alpha: 0.35 + Math.random() * 0.55,
+        });
+      }
+    }
+
+    function tick() {
+      if (state.stop) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      flakes.forEach((flake) => {
+        flake.y += flake.speed;
+        flake.x += flake.drift + Math.sin(flake.spin) * 0.3;
+        flake.spin += flake.spinSpeed;
+        if (flake.y > canvas.height + 4) {
+          flake.y = -6;
+          flake.x = Math.random() * canvas.width;
+        }
+        if (flake.x > canvas.width + 4) flake.x = -4;
+        if (flake.x < -4) flake.x = canvas.width + 4;
+        ctx.save();
+        ctx.translate(flake.x, flake.y);
+        ctx.rotate(flake.spin);
+        ctx.globalAlpha = flake.alpha;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        for (let arm = 0; arm < 6; arm += 1) {
+          ctx.rotate(Math.PI / 3);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, flake.r * 3);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      requestAnimationFrame(tick);
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+    requestAnimationFrame(tick);
+    canvas.classList.add('holiday-snow--in');
+  }
+
+  function applyFx(fx, animatedName) {
+    if (fx.theme) {
+      if (typeof setTheme === 'function') setTheme('holiday');
+      else root.setAttribute('data-theme', 'holiday');
+    } else if (typeof getTheme === 'function' && getTheme() === 'holiday') {
+      setTheme('default');
+    } else if (!fx.theme && root.getAttribute('data-theme') === 'holiday') {
+      root.removeAttribute('data-theme');
+    }
+    setFlag('tree', fx.tree);
+    setFlag('garland', fx.garland);
+    setFlag('snow', fx.snow);
+    if (fx.snow) startSnow();
+    else stopSnow();
+
+    if (animatedName && !reduceMotion) {
+      root.classList.remove(`holiday-anim-${animatedName}`);
+      void root.offsetWidth;
+      root.classList.add(`holiday-anim-${animatedName}`);
+      playBurst(animatedName);
+      window.setTimeout(() => root.classList.remove(`holiday-anim-${animatedName}`), 1600);
+    }
+
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle && typeof THEME_LABELS !== 'undefined') {
+      const theme = typeof getTheme === 'function' ? getTheme() : (root.getAttribute('data-theme') || 'default');
+      toggle.textContent = THEME_LABELS[theme] || toggle.textContent;
+    }
+  }
+
+  function migrateExistingHoliday() {
+    if (localStorage.getItem(FX_KEY)) return readFx();
+    const theme = root.getAttribute('data-theme');
+    if (theme === 'holiday') {
+      const fx = { theme: true, tree: true, garland: true, snow: false };
+      writeFx(fx);
+      return fx;
+    }
+    return { ...DEFAULT_FX };
+  }
+
+  const STEPS = [
+    {
+      key: 'theme',
+      kicker: 'Шаг 1 из 4',
+      title: 'Включить новогоднюю тему?',
+      text: 'Шапка и таблицы станут хвойно-золотыми — как праздничная бумага, а не как обычный табель.',
+      yes: 'Включить тему',
+    },
+    {
+      key: 'tree',
+      kicker: 'Шаг 2 из 4',
+      title: 'Поставить ёлку у логотипа?',
+      text: 'Маленькая ёлка появится рядом с Timesheet — с игрушками и лёгким покачиванием.',
+      yes: 'Поставить ёлку',
+    },
+    {
+      key: 'garland',
+      kicker: 'Шаг 3 из 4',
+      title: 'Повесить гирлянду?',
+      text: 'Над шапкой спустится нитка с жёлтыми, красными и зелёными лампочками.',
+      yes: 'Повесить гирлянду',
+    },
+    {
+      key: 'snow',
+      kicker: 'Шаг 4 из 4',
+      title: 'Включить снежинки?',
+      text: 'По экрану пойдёт лёгкий снег. Он не мешает нажимать кнопки и заполнять таблицу.',
+      yes: 'Включить снег',
+    },
+  ];
+
+  function buildIntro() {
+    const wrap = document.createElement('div');
+    wrap.className = 'holiday-intro';
+    wrap.id = 'holiday-intro';
+    wrap.innerHTML = `
+      <div class="holiday-intro__card" role="dialog" aria-modal="false" aria-labelledby="holiday-intro-title">
+        <p class="holiday-intro__kicker"></p>
+        <p class="holiday-intro__title" id="holiday-intro-title"></p>
+        <p class="holiday-intro__text"></p>
+        <div class="holiday-intro__dots" aria-hidden="true"></div>
+        <div class="holiday-intro__actions">
+          <button type="button" class="btn btn--ghost btn--small" data-holiday-skip>Не сейчас</button>
+          <button type="button" class="btn btn--primary btn--small" data-holiday-yes>Включить</button>
+        </div>
+        <button type="button" class="holiday-intro__dismiss" data-holiday-dismiss>Пропустить всё</button>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+
+  function startIntro(fx) {
+    const wrap = buildIntro();
+    const kicker = wrap.querySelector('.holiday-intro__kicker');
+    const title = wrap.querySelector('.holiday-intro__title');
+    const text = wrap.querySelector('.holiday-intro__text');
+    const yesBtn = wrap.querySelector('[data-holiday-yes]');
+    const dots = wrap.querySelector('.holiday-intro__dots');
+    let step = 0;
+
+    function renderStep() {
+      const current = STEPS[step];
+      kicker.textContent = current.kicker;
+      title.textContent = current.title;
+      text.textContent = current.text;
+      yesBtn.textContent = current.yes;
+      dots.replaceChildren();
+      STEPS.forEach((_, index) => {
+        const dot = document.createElement('span');
+        dot.className = `holiday-intro__dot${index === step ? ' is-active' : ''}${index < step ? ' is-done' : ''}`;
+        dots.appendChild(dot);
+      });
+      wrap.classList.remove('holiday-intro--swap');
+      void wrap.offsetWidth;
+      wrap.classList.add('holiday-intro--swap');
+    }
+
+    function finish() {
+      markIntroSeen();
+      writeFx(fx);
+      wrap.classList.add('holiday-intro--out');
+      window.setTimeout(() => wrap.remove(), 280);
+    }
+
+    function next() {
+      step += 1;
+      if (step >= STEPS.length) finish();
+      else renderStep();
+    }
+
+    wrap.querySelector('[data-holiday-yes]').addEventListener('click', () => {
+      const key = STEPS[step].key;
+      fx[key] = true;
+      writeFx(fx);
+      applyFx(fx, key);
+      next();
+    });
+    wrap.querySelector('[data-holiday-skip]').addEventListener('click', next);
+    wrap.querySelector('[data-holiday-dismiss]').addEventListener('click', finish);
+    renderStep();
+  }
+
+  let settingsPanel = null;
+
+  function closeHolidaySettings() {
+    if (!settingsPanel) return;
+    settingsPanel.classList.add('holiday-intro--out');
+    const panel = settingsPanel;
+    settingsPanel = null;
+    window.setTimeout(() => panel.remove(), 280);
+  }
+
+  function openHolidaySettings() {
+    document.getElementById('holiday-intro')?.remove();
+    if (settingsPanel) {
+      closeHolidaySettings();
+      return;
+    }
+    const fx = readFx();
+    const wrap = document.createElement('div');
+    wrap.className = 'holiday-intro holiday-settings';
+    wrap.id = 'holiday-settings';
+    wrap.innerHTML = `
+      <div class="holiday-intro__card" role="dialog" aria-labelledby="holiday-settings-title">
+        <p class="holiday-intro__kicker">Оформление</p>
+        <p class="holiday-intro__title" id="holiday-settings-title">Новогодние настройки</p>
+        <label class="settings-check"><input type="checkbox" data-holiday-flag="theme" ${fx.theme ? 'checked' : ''}><span>Новогодняя тема</span></label>
+        <label class="settings-check"><input type="checkbox" data-holiday-flag="tree" ${fx.tree ? 'checked' : ''}><span>Ёлка</span></label>
+        <label class="settings-check"><input type="checkbox" data-holiday-flag="garland" ${fx.garland ? 'checked' : ''}><span>Гирлянда</span></label>
+        <label class="settings-check"><input type="checkbox" data-holiday-flag="snow" ${fx.snow ? 'checked' : ''}><span>Снежинки</span></label>
+        <div class="holiday-intro__actions">
+          <button type="button" class="btn btn--primary btn--small" data-holiday-settings-close>Готово</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    settingsPanel = wrap;
+    wrap.querySelectorAll('[data-holiday-flag]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const next = readFx();
+        next[input.dataset.holidayFlag] = input.checked;
+        writeFx(next);
+        applyFx(next, input.checked ? input.dataset.holidayFlag : null);
+      });
+    });
+    wrap.querySelector('[data-holiday-settings-close]').addEventListener('click', closeHolidaySettings);
+  }
+
+  function boot() {
+    const fx = migrateExistingHoliday();
+    applyFx(fx);
+    document.getElementById('btn-holiday-settings')?.addEventListener('click', openHolidaySettings);
+    if (!introSeen()) {
+      window.setTimeout(() => startIntro(fx), 500);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
