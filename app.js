@@ -576,6 +576,7 @@ async function importScheduleFile(file) {
     form: document.getElementById('thanks-form'),
     from: document.getElementById('thanks-from'),
     to: document.getElementById('thanks-to'),
+    toList: document.getElementById('thanks-to-list'),
     chips: document.getElementById('thanks-chips'),
     message: document.getElementById('thanks-message'),
     counter: document.getElementById('thanks-counter'),
@@ -624,9 +625,21 @@ async function importScheduleFile(file) {
     select.value = selected && [...select.options].some((o) => o.value === selected) ? selected : '';
   }
 
+  function fillRecipientSuggestions() {
+    els.toList.replaceChildren();
+    (typeof people !== 'undefined' ? people : [])
+      .filter((person) => person.name !== els.from.value)
+      .forEach((person) => {
+        const option = document.createElement('option');
+        option.value = person.name;
+        els.toList.appendChild(option);
+      });
+  }
+
   function fillRecipients() {
     fillSelect(els.from, '— Выберите себя —', me(), '');
-    fillSelect(els.to, '— Выберите коллегу —', '', els.from.value);
+    els.to.value = '';
+    fillRecipientSuggestions();
   }
 
   function fillChips() {
@@ -663,7 +676,7 @@ async function importScheduleFile(file) {
     try {
       await api('/api/thanks', {
         method: 'POST',
-        body: JSON.stringify({ from_fio: els.from.value, to_fio: els.to.value, message: els.message.value, anonymous: els.anon.checked }),
+        body: JSON.stringify({ from_fio: els.from.value, to_fio: els.to.value.trim(), message: els.message.value, anonymous: els.anon.checked }),
       });
       els.message.value = '';
       els.to.value = '';
@@ -723,8 +736,7 @@ async function importScheduleFile(file) {
   els.close.addEventListener('click', () => els.dialog.close());
   els.form.addEventListener('submit', submitThanks);
   els.from.addEventListener('change', () => {
-    const keep = els.to.value;
-    fillSelect(els.to, '— Выберите коллегу —', keep, els.from.value);
+    fillRecipientSuggestions();
   });
   els.message.addEventListener('input', updateCounter);
   els.greetingBtn.addEventListener('click', openGreeting);
@@ -736,40 +748,143 @@ async function importScheduleFile(file) {
     });
   });
 
-  // Подсказка при первом открытии сайта
-  const HINT_KEY = 'timesheet-thanks-hint-seen';
+  // Инструкция при первом заходе: огромная красная стрелка на кнопки.
+  // Ключ v2: у тех, кто видел старую подсказку, показывается снова.
+  const HINT_KEY = 'timesheet-thanks-hint-v2';
+  const ARROW_SVG = `<svg viewBox="0 0 100 140" aria-hidden="true">
+    <path d="M50 4 L96 62 H68 V136 H32 V62 H4 Z" fill="#e0243a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  </svg>`;
+  const HINT_STEPS = [
+    {
+      target: () => els.open,
+      place: 'below',
+      title: 'Скажите коллеге «Пожалуйста»',
+      text: 'Нажмите эту кнопку, выберите кому и напишите пару слов. Можно отправить анонимно.',
+      button: 'Дальше',
+    },
+    {
+      target: () => document.getElementById('btn-greeting'),
+      place: 'above',
+      title: 'Читайте тёплые слова',
+      text: 'Ёлка показывает случайное пожелание от коллег. Нажимайте «Ещё одно» — каждый раз новое.',
+      button: 'Понятно',
+    },
+  ];
+
+  let hintLayer = null;
+  let hintStep = 0;
+
+  function hintDone() {
+    try {
+      localStorage.setItem(HINT_KEY, '1');
+    } catch (_) {
+      /* ignore */
+    }
+    hintLayer?.remove();
+    hintLayer = null;
+    window.removeEventListener('resize', layoutHint);
+    document.removeEventListener('keydown', hintKey);
+  }
+
+  function hintKey(event) {
+    if (event.key === 'Escape') hintDone();
+  }
+
+  function layoutHint() {
+    if (!hintLayer) return;
+    const step = HINT_STEPS[hintStep];
+    const target = step.target();
+    if (!target) return hintDone();
+    const rect = target.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const spot = hintLayer.querySelector('.thanks-tour__spot');
+    const arrow = hintLayer.querySelector('.thanks-tour__arrow');
+    const bubble = hintLayer.querySelector('.thanks-tour__bubble');
+    const pad = 6;
+
+    spot.style.left = `${rect.left - pad}px`;
+    spot.style.top = `${rect.top - pad}px`;
+    spot.style.width = `${rect.width + pad * 2}px`;
+    spot.style.height = `${rect.height + pad * 2}px`;
+    spot.style.borderRadius = `${Math.min(rect.width, rect.height) / 2 + pad}px`;
+
+    const arrowW = Math.min(110, vw * 0.22);
+    const arrowH = arrowW * 1.4;
+    arrow.style.width = `${arrowW}px`;
+    arrow.style.height = `${arrowH}px`;
+    const centerX = rect.left + rect.width / 2;
+    arrow.style.left = `${Math.min(Math.max(centerX - arrowW / 2, 8), vw - arrowW - 8)}px`;
+
+    const bubbleW = Math.min(320, vw - 24);
+    bubble.style.width = `${bubbleW}px`;
+    const bubbleLeft = Math.min(Math.max(centerX - bubbleW / 2, 12), vw - bubbleW - 12);
+    bubble.style.left = `${bubbleLeft}px`;
+
+    arrow.classList.toggle('thanks-tour__arrow--down', step.place === 'above');
+    if (step.place === 'below') {
+      const arrowTop = rect.bottom + pad + 4;
+      arrow.style.top = `${arrowTop}px`;
+      arrow.style.bottom = 'auto';
+      bubble.style.top = `${arrowTop + arrowH + 6}px`;
+      bubble.style.bottom = 'auto';
+    } else {
+      const arrowBottom = vh - rect.top + pad + 4;
+      arrow.style.bottom = `${arrowBottom}px`;
+      arrow.style.top = 'auto';
+      bubble.style.bottom = `${arrowBottom + arrowH + 6}px`;
+      bubble.style.top = 'auto';
+    }
+  }
+
+  function renderHintStep() {
+    const step = HINT_STEPS[hintStep];
+    hintLayer.querySelector('.thanks-tour__title').textContent = step.title;
+    hintLayer.querySelector('.thanks-tour__text').textContent = step.text;
+    hintLayer.querySelector('.thanks-tour__count').textContent = `${hintStep + 1} из ${HINT_STEPS.length}`;
+    hintLayer.querySelector('.thanks-tour__next').textContent = step.button;
+    // перезапускаем анимацию появления стрелки
+    const arrow = hintLayer.querySelector('.thanks-tour__arrow');
+    arrow.classList.remove('thanks-tour__arrow--in');
+    void arrow.offsetWidth;
+    arrow.classList.add('thanks-tour__arrow--in');
+    layoutHint();
+  }
+
   function showThanksHint() {
     try {
       if (localStorage.getItem(HINT_KEY)) return;
     } catch (_) {
       return;
     }
-    if (document.getElementById('thanks-hint')) return;
-    const hint = document.createElement('div');
-    hint.className = 'thanks-hint';
-    hint.id = 'thanks-hint';
-    hint.setAttribute('role', 'status');
-    hint.innerHTML = `
-      <p class="thanks-dialog__kicker">Новое в табеле</p>
-      <p class="thanks-hint__title">Говорите коллегам пожалуйста</p>
-      <ul class="thanks-hint__list">
-        <li><b>✦ Пожалуйста</b> в шапке — отправьте коллеге открытку, при желании анонимно.</li>
-        <li><b>Ёлка</b> справа внизу — читайте тёплые слова, которые коллеги пишут друг другу.</li>
-      </ul>
-      <button type="button" class="btn btn--primary btn--small" id="thanks-hint-ok">Понятно</button>`;
-    document.body.appendChild(hint);
-    els.open.classList.add('thanks-btn--hint');
-    document.getElementById('btn-greeting')?.classList.add('tree-fab--hint');
-    document.getElementById('thanks-hint-ok').addEventListener('click', () => {
-      try {
-        localStorage.setItem(HINT_KEY, '1');
-      } catch (_) {
-        /* ignore */
-      }
-      hint.remove();
-      els.open.classList.remove('thanks-btn--hint');
-      document.getElementById('btn-greeting')?.classList.remove('tree-fab--hint');
+    if (hintLayer || !els.open || !document.getElementById('btn-greeting')) return;
+    hintLayer = document.createElement('div');
+    hintLayer.className = 'thanks-tour';
+    hintLayer.setAttribute('role', 'dialog');
+    hintLayer.setAttribute('aria-label', 'Инструкция: как сказать «Пожалуйста»');
+    hintLayer.innerHTML = `
+      <div class="thanks-tour__spot"></div>
+      <div class="thanks-tour__arrow">${ARROW_SVG}</div>
+      <div class="thanks-tour__bubble">
+        <p class="thanks-dialog__kicker">Новое в табеле · <span class="thanks-tour__count"></span></p>
+        <p class="thanks-tour__title"></p>
+        <p class="thanks-tour__text"></p>
+        <div class="thanks-tour__actions">
+          <button type="button" class="btn btn--ghost btn--small thanks-tour__skip">Пропустить</button>
+          <button type="button" class="btn btn--primary btn--small thanks-tour__next"></button>
+        </div>
+      </div>`;
+    document.body.appendChild(hintLayer);
+    hintStep = 0;
+    hintLayer.querySelector('.thanks-tour__skip').addEventListener('click', hintDone);
+    hintLayer.querySelector('.thanks-tour__next').addEventListener('click', () => {
+      if (hintStep >= HINT_STEPS.length - 1) return hintDone();
+      hintStep += 1;
+      renderHintStep();
     });
+    window.addEventListener('resize', layoutHint);
+    document.addEventListener('keydown', hintKey);
+    renderHintStep();
   }
 
   // не перекрываем новогоднее приветствие: ждём, пока оно закроется

@@ -284,7 +284,8 @@
 
       <label class="modal__field">
         <span>Кому</span>
-        <select id="thanks-to" required></select>
+        <input type="text" id="thanks-to" list="thanks-to-list" maxlength="100" autocomplete="off" required placeholder="Выберите из списка или впишите кого угодно">
+        <datalist id="thanks-to-list"></datalist>
       </label>
 
       <div class="thanks-chips" id="thanks-chips" role="group" aria-label="Быстрые формулировки"></div>

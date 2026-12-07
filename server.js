@@ -1049,14 +1049,16 @@ app.post('/api/thanks', (req, res) => {
 
   if (!fromFio) return res.status(400).json({ error: 'Сначала выберите своё ФИО' });
   if (!toFio) return res.status(400).json({ error: 'Выберите, кого поблагодарить' });
-  if (fromFio === toFio) return res.status(400).json({ error: 'Себя благодарить не нужно — выберите коллегу' });
+  if (toFio.length > 100) return res.status(400).json({ error: 'Имя получателя длиннее 100 символов' });
+  if (fromFio.toLowerCase() === toFio.toLowerCase()) return res.status(400).json({ error: 'Себя благодарить не нужно — укажите другого получателя' });
   if (message.length > THANKS_MAX_LENGTH) {
     return res.status(400).json({ error: `Сообщение длиннее ${THANKS_MAX_LENGTH} символов` });
   }
 
   const from = getActivePerson(fromFio);
-  const to = getActivePerson(toFio);
-  if (!from || !to) return res.status(404).json({ error: 'Сотрудник не найден' });
+  // получатель — любой текст: коллега из списка, отдел, «весь отдел», кто угодно
+  const toName = (getActivePerson(toFio) || {}).name || toFio;
+  if (!from) return res.status(404).json({ error: 'Сотрудник не найден' });
 
   const dayStart = `${new Date().toISOString().slice(0, 10)}T00:00:00`;
   const sentToday = db.prepare(
@@ -1069,7 +1071,7 @@ app.post('/api/thanks', (req, res) => {
   const anonymous = payload.anonymous ? 1 : 0;
   const cur = db.prepare(
     'INSERT INTO thanks (from_fio, to_fio, message, created_at, is_anonymous) VALUES (?, ?, ?, ?, ?)'
-  ).run(from.name, to.name, message, utcNow(), anonymous);
+  ).run(from.name, toName, message, utcNow(), anonymous);
   res.status(201).json({ ok: true, id: cur.lastInsertRowid });
 });
 
