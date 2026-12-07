@@ -948,3 +948,387 @@ html.holiday-anim-tree .holiday-tree {
     flex: 1;
   }
 }
+
+/* ── Спасибо коллегам и случайное поздравление ── */
+.thanks-btn {
+  position: relative;
+  gap: 6px;
+}
+
+.thanks-btn__icon {
+  color: #c49b58;
+  font-size: 0.9em;
+}
+
+.thanks-btn__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #a03d4a;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  animation: thanks-badge-pulse 2.2s ease-in-out infinite;
+}
+
+.thanks-dialog,
+.greeting-dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  overflow: auto;
+  background: #fcfdf9;
+  color: #19382f;
+  border: 1px solid #c49b58;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(25, 56, 47, 0.28);
+}
+
+.thanks-dialog::backdrop,
+.greeting-dialog::backdrop {
+  background: rgba(15, 42, 32, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.thanks-dialog[open] {
+  animation: thanks-dialog-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.thanks-dialog form {
+  padding: 20px 20px 16px;
+  border-top: 5px solid #a03d4a;
+  border-radius: 16px 16px 0 0;
+}
+
+.thanks-dialog__kicker {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a03d4a;
+}
+
+.thanks-dialog .modal__title {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  color: #19382f;
+}
+
+.thanks-dialog .modal__field select,
+.thanks-dialog .modal__field textarea {
+  padding: 9px 12px;
+  border: 1px solid #bbd0c0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  color: #19382f;
+}
+
+.thanks-dialog .modal__field textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.thanks-dialog .modal__field select:focus,
+.thanks-dialog .modal__field textarea:focus {
+  outline: none;
+  border-color: #1b6049;
+  box-shadow: 0 0 0 3px rgba(27, 96, 73, 0.14);
+}
+
+.thanks-counter {
+  float: right;
+  font-style: normal;
+  font-size: 0.75rem;
+  color: #5e7768;
+}
+
+.thanks-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 14px;
+}
+
+.thanks-chip {
+  padding: 5px 11px;
+  border: 1px dashed #c49b58;
+  border-radius: 99px;
+  background: transparent;
+  color: #476558;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.thanks-chip:hover {
+  background: rgba(196, 155, 88, 0.16);
+  transform: translateY(-1px);
+}
+
+.thanks-chip:focus-visible,
+.thanks-btn:focus-visible {
+  outline: 2px solid #1b6049;
+  outline-offset: 2px;
+}
+
+.thanks-dialog .form-error {
+  margin: 0 0 12px;
+  color: #a03d4a;
+  font-size: 0.84rem;
+}
+
+.thanks-dialog .btn.thanks-sent {
+  background: #3e9b6d;
+  border-color: #3e9b6d;
+  animation: thanks-sent-pop 0.4s ease both;
+}
+
+.thanks-inbox {
+  padding: 16px 20px 20px;
+  background: #eef4ee;
+  border-top: 1px solid #dce8dd;
+  border-radius: 0 0 16px 16px;
+}
+
+.thanks-inbox__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.thanks-inbox__head h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #1b6049;
+}
+
+.thanks-inbox__count {
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: #1b6049;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.thanks-inbox__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+  list-style: none;
+}
+
+.thanks-inbox__empty {
+  font-size: 0.84rem;
+  color: #5e7768;
+}
+
+.thanks-note {
+  padding: 9px 12px;
+  background: #fff;
+  border: 1px solid #dce8dd;
+  border-left: 3px solid #c49b58;
+  border-radius: 8px;
+}
+
+.thanks-note--new {
+  border-left-color: #a03d4a;
+  box-shadow: 0 0 0 2px rgba(160, 61, 74, 0.12);
+}
+
+.thanks-note__from {
+  margin: 0 0 2px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #5e7768;
+}
+
+.thanks-note__text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.greeting-dialog {
+  width: min(420px, calc(100% - 32px));
+  background: #1f4d3d;
+  border-color: #c49b58;
+  color: #f8f1d8;
+}
+
+.greeting-dialog[open] {
+  animation: thanks-dialog-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.greeting-card {
+  position: relative;
+  padding: 26px 24px 18px;
+  overflow: hidden;
+}
+
+.greeting-card::before,
+.greeting-card::after {
+  content: "✦";
+  position: absolute;
+  color: #e6b95e;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.greeting-card::before {
+  top: 12px;
+  right: 18px;
+  font-size: 1.1rem;
+  animation: greeting-twinkle 2.4s ease-in-out infinite;
+}
+
+.greeting-card::after {
+  bottom: 56px;
+  left: 16px;
+  font-size: 0.8rem;
+  animation: greeting-twinkle 2.4s ease-in-out 1.1s infinite;
+}
+
+.greeting-card .thanks-dialog__kicker {
+  color: #e6b95e;
+}
+
+.greeting-card__text {
+  margin: 0 0 20px;
+  min-height: 4.4em;
+  font-size: 1.18rem;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.greeting-card--in .greeting-card__text {
+  animation: greeting-text-in 0.45s ease both;
+}
+
+.greeting-card .btn--ghost {
+  color: #f8f1d8;
+  border-color: rgba(248, 241, 216, 0.35);
+}
+
+.greeting-card .btn--primary {
+  background: #c49b58;
+  border-color: #c49b58;
+  color: #1f4d3d;
+  font-weight: 700;
+}
+
+@keyframes thanks-dialog-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes thanks-badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+
+@keyframes thanks-sent-pop {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes greeting-text-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes greeting-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 0.95; transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thanks-btn__badge,
+  .thanks-dialog[open],
+  .greeting-dialog[open],
+  .thanks-sent,
+  .greeting-card--in .greeting-card__text,
+  .greeting-card::before,
+  .greeting-card::after {
+    animation: none !important;
+  }
+}
+
+.thanks-anon {
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+}
+
+.thanks-anon small {
+  color: #5e7768;
+}
+
+.thanks-dialog .modal__field + .modal__field,
+.thanks-dialog .thanks-anon + .modal__field {
+  margin-top: 0;
+}
+
+.greeting-card__to {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #e6b95e;
+}
+
+.tree-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border: 2px solid #c49b58;
+  border-radius: 50%;
+  background: #fcfdf9;
+  box-shadow: 0 8px 22px rgba(25, 56, 47, 0.3);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  animation: tree-fab-bob 3.6s ease-in-out infinite;
+}
+
+.tree-fab svg {
+  width: 38px;
+  height: 46px;
+}
+
+.tree-fab:hover {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 12px 28px rgba(25, 56, 47, 0.38);
+}
+
+.tree-fab:focus-visible {
+  outline: 3px solid #1b6049;
+  outline-offset: 3px;
+}
+
+@keyframes tree-fab-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-fab { animation: none !important; }
+}

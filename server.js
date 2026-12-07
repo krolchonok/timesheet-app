@@ -203,6 +203,23 @@ function migrateDb() {
       );
     `);
   }
+
+  if (!tableExists('thanks')) {
+    db.exec(`
+      CREATE TABLE thanks (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          from_fio TEXT NOT NULL,
+          to_fio TEXT NOT NULL,
+          message TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS thanks_to_fio ON thanks(to_fio);
+      CREATE INDEX IF NOT EXISTS thanks_from_created ON thanks(from_fio, created_at);
+    `);
+  }
+  if (!columnExists('thanks', 'is_anonymous')) {
+    db.exec('ALTER TABLE thanks ADD COLUMN is_anonymous INTEGER NOT NULL DEFAULT 0');
+  }
 }
 
 function seedTaskCategories() {
@@ -1018,6 +1035,82 @@ app.delete('/api/problem-reports/:reportId', adminRequired, (req, res) => {
   if (!row) return res.status(404).json({ error: 'Not found' });
   db.prepare('DELETE FROM problem_reports WHERE id = ?').run(reportId);
   res.json({ ok: true });
+});
+
+// --- thanks (спасибо от сотрудника к сотруднику) ---
+const THANKS_MAX_LENGTH = 280;
+const THANKS_DAILY_LIMIT = 10;
+
+app.post('/api/thanks', (req, res) => {
+  const payload = req.body || {};
+  const fromFio = String(payload.from_fio || '').trim();
+  const toFio = String(payload.to_fio || '').trim();
+  const message = String(payload.message || '').trim();
+
+  if (!fromFio) return res.status(400).json({ error: 'Сначала выберите своё ФИО' });
+  if (!toFio) return res.status(400).json({ error: 'Выберите, кого поблагодарить' });
+  if (fromFio === toFio) return res.status(400).json({ error: 'Себя благодарить не нужно — выберите коллегу' });
+  if (message.length > THANKS_MAX_LENGTH) {
+    return res.status(400).json({ error: `Сообщение длиннее ${THANKS_MAX_LENGTH} символов` });
+  }
+
+  const from = getActivePerson(fromFio);
+  const to = getActivePerson(toFio);
+  if (!from || !to) return res.status(404).json({ error: 'Сотрудник не найден' });
+
+  const dayStart = `${new Date().toISOString().slice(0, 10)}T00:00:00`;
+  const sentToday = db.prepare(
+    'SELECT COUNT(*) AS n FROM thanks WHERE from_fio = ? AND created_at >= ?'
+  ).get(from.name, dayStart).n;
+  if (sentToday >= THANKS_DAILY_LIMIT) {
+    return res.status(429).json({ error: `Не больше ${THANKS_DAILY_LIMIT} благодарностей в день — продолжите завтра` });
+  }
+
+  const anonymous = payload.anonymous ? 1 : 0;
+  const cur = db.prepare(
+    'INSERT INTO thanks (from_fio, to_fio, message, created_at, is_anonymous) VALUES (?, ?, ?, ?, ?)'
+  ).run(from.name, to.name, message, utcNow(), anonymous);
+  res.status(201).json({ ok: true, id: cur.lastInsertRowid });
+});
+
+app.get('/api/thanks', (req, res) => {
+  const fio = String(req.query.fio || '').trim();
+  if (!fio) return res.status(400).json({ error: 'Укажите ФИО' });
+  const person = getActivePerson(fio);
+  if (!person) return res.json({ received: [], received_total: 0, sent_total: 0 });
+
+  const received = db.prepare(`
+    SELECT id, from_fio, to_fio, message, created_at, is_anonymous
+    FROM thanks WHERE to_fio = ?
+    ORDER BY id DESC LIMIT 30
+  `).all(person.name).map((row) => {
+    // анонимные: отправитель остаётся только в базе, наружу не отдаём
+    if (row.is_anonymous) row.from_fio = '';
+    return row;
+  });
+  const receivedTotal = db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE to_fio = ?').get(person.name).n;
+  const sentTotal = db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE from_fio = ?').get(person.name).n;
+  res.json({ received, received_total: receivedTotal, sent_total: sentTotal });
+});
+
+// случайное поздравление: кому и текст, отправитель не отдаётся
+app.get('/api/thanks/random', (req, res) => {
+  const exclude = parseInt(req.query.exclude, 10) || 0;
+  const row = db.prepare(`
+    SELECT id, to_fio, message FROM thanks
+    WHERE message != '' AND id != ?
+    ORDER BY RANDOM() LIMIT 1
+  `).get(exclude);
+  res.json(row || null);
+});
+
+// полная лента с авторами — только для админа
+app.get('/api/thanks/feed', adminRequired, (req, res) => {
+  const rows = db.prepare(`
+    SELECT id, from_fio, to_fio, message, created_at, is_anonymous
+    FROM thanks ORDER BY id DESC LIMIT 100
+  `).all();
+  res.json(rows);
 });
 
 // static assets: explicit allowlist only — never blanket-serve BASE_DIR

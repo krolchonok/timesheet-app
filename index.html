@@ -119,6 +119,12 @@
           </div>
         </div>
 
+        <button type="button" class="btn btn--ghost btn--small thanks-btn" id="btn-thanks">
+          <span class="thanks-btn__icon" aria-hidden="true">✦</span>
+          Спасибо
+          <span class="thanks-btn__badge hidden" id="thanks-badge" aria-label="Новых благодарностей"></span>
+        </button>
+
         <div class="more-menu" id="more-menu">
           <button type="button" class="btn btn--secondary btn--small more-menu__toggle" id="more-menu-toggle" aria-expanded="false" aria-haspopup="true">Ещё</button>
           <div class="more-menu__panel hidden" id="more-menu-panel" role="menu">
@@ -248,6 +254,74 @@
         <button type="submit" class="btn btn--primary btn--small">Выгрузить</button>
       </div>
     </form>
+  </dialog>
+
+  <button type="button" class="tree-fab" id="btn-greeting" aria-label="Случайное поздравление" title="Случайное поздравление">
+    <svg viewBox="0 0 48 58" aria-hidden="true">
+      <path d="M24 3 L36 20 H29 L40 35 H31 L44 51 H4 L17 35 H8 L19 20 H12 Z" fill="#1b6049"/>
+      <path d="M24 3 L36 20 H29 L40 35 H31 L44 51 H4 L17 35 H8 L19 20 H12 Z" fill="none" stroke="#0f3d2e" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="21" y="51" width="6" height="6" rx="1" fill="#7a5230"/>
+      <path d="M24 0 l1.6 3.6 3.9.4 -2.9 2.6 .8 3.9 -3.4-2 -3.4 2 .8-3.9 -2.9-2.6 3.9-.4z" fill="#e6b95e"/>
+      <circle cx="19" cy="26" r="2.1" fill="#a03d4a"/><circle cx="29" cy="31" r="2.1" fill="#e6b95e"/>
+      <circle cx="15" cy="41" r="2.1" fill="#e6b95e"/><circle cx="26" cy="44" r="2.1" fill="#a03d4a"/>
+      <circle cx="33" cy="45" r="1.8" fill="#fcfdf9"/><circle cx="23" cy="15" r="1.8" fill="#a03d4a"/>
+    </svg>
+  </button>
+
+  <dialog class="modal thanks-dialog" id="thanks-dialog" aria-labelledby="thanks-title">
+    <form id="thanks-form">
+      <p class="thanks-dialog__kicker">Открытка коллеге</p>
+      <p class="modal__title" id="thanks-title">Сказать спасибо</p>
+
+      <label class="modal__field">
+        <span>От кого</span>
+        <select id="thanks-from" required></select>
+      </label>
+
+      <label class="settings-check thanks-anon">
+        <input type="checkbox" id="thanks-anon">
+        <span>Отправить анонимно <small>(получатель не увидит, от кого)</small></span>
+      </label>
+
+      <label class="modal__field">
+        <span>Кому</span>
+        <select id="thanks-to" required></select>
+      </label>
+
+      <div class="thanks-chips" id="thanks-chips" role="group" aria-label="Быстрые формулировки"></div>
+
+      <label class="modal__field">
+        <span>Сообщение <em class="thanks-counter" id="thanks-counter">0 / 280</em></span>
+        <textarea id="thanks-message" rows="3" maxlength="280" placeholder="За что вы благодарите? Например: выручил с отчётом в пятницу"></textarea>
+      </label>
+
+      <p class="form-error hidden" id="thanks-error" role="alert"></p>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="thanks-close">Закрыть</button>
+        <button type="submit" class="btn btn--primary btn--small" id="thanks-send">Отправить спасибо</button>
+      </div>
+    </form>
+
+    <section class="thanks-inbox" aria-labelledby="thanks-inbox-title">
+      <div class="thanks-inbox__head">
+        <h3 id="thanks-inbox-title">Вам сказали спасибо</h3>
+        <span class="thanks-inbox__count" id="thanks-inbox-count">0</span>
+      </div>
+      <ul class="thanks-inbox__list" id="thanks-inbox-list"></ul>
+    </section>
+  </dialog>
+
+  <dialog class="modal greeting-dialog" id="greeting-dialog" aria-labelledby="greeting-title">
+    <div class="greeting-card" id="greeting-card">
+      <p class="thanks-dialog__kicker" id="greeting-title">Тёплые слова от коллег</p>
+      <p class="greeting-card__to" id="greeting-to"></p>
+      <p class="greeting-card__text" id="greeting-text"></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="greeting-close">Закрыть</button>
+        <button type="button" class="btn btn--primary btn--small" id="greeting-next">Ещё одно</button>
+      </div>
+    </div>
   </dialog>
 
   <template id="row-template">
