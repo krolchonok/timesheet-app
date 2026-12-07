@@ -404,9 +404,7 @@ personSelect.addEventListener('change', async () => {
   await loadTasks();
 });
 
-document.getElementById('btn-export').addEventListener('click', () => {
-  exportCsv(rows.filter((row) => !isProjectRow(row)), 'tasks', weekPicker.getWeek());
-});
+setupCsvExport(btnExport, () => rows, 'tasks', () => weekPicker.getWeek());
 
 btnAddDowntime?.addEventListener('click', () => {
   addQuickTask({ task: 'Простой', category: ADMIN_TASK_CATEGORY, fri: 1 });

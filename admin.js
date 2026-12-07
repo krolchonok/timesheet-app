@@ -865,9 +865,7 @@ btnCollapseAll.addEventListener('click', () => {
   render();
 });
 
-document.getElementById('btn-export').addEventListener('click', () => {
-  exportCsv(rows.filter((row) => !isProjectRow(row)), 'all-tasks', weekPicker.getWeek());
-});
+setupCsvExport(document.getElementById('btn-export'), () => rows, 'all-tasks', () => weekPicker.getWeek());
 document.getElementById('btn-logout').addEventListener('click', logout);
 searchInput.addEventListener('input', render);
 

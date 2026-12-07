@@ -193,6 +193,20 @@
     <p class="empty-hint" id="empty-hint">Выберите ФИО, чтобы открыть таблицу задач</p>
   </div>
 
+  <dialog class="modal csv-export-dialog" id="csv-export-dialog" aria-labelledby="csv-export-title">
+    <form>
+      <p class="modal__title" id="csv-export-title">Экспорт CSV</p>
+      <label class="settings-check csv-export-dialog__option">
+        <input type="checkbox" id="csv-include-projects" checked>
+        <span>Выгружать проектные задачи</span>
+      </label>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--small csv-export-dialog__cancel">Отмена</button>
+        <button type="submit" class="btn btn--primary btn--small">Выгрузить</button>
+      </div>
+    </form>
+  </dialog>
+
   <template id="row-template">
     <tr class="task-row">
       <td class="col-num"></td>

@@ -269,6 +269,26 @@ async function logout() {
   window.location.href = '/login';
 }
 
+function setupCsvExport(button, getRows, filenamePrefix, getWeek) {
+  const dialog = document.getElementById('csv-export-dialog');
+  const includeProjects = document.getElementById('csv-include-projects');
+  const form = dialog.querySelector('form');
+
+  button.addEventListener('click', () => {
+    includeProjects.checked = true;
+    dialog.showModal();
+  });
+
+  dialog.querySelector('.csv-export-dialog__cancel').addEventListener('click', () => dialog.close());
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const rows = getRows();
+    exportCsv(includeProjects.checked ? rows : rows.filter((row) => !isProjectRow(row)), filenamePrefix, getWeek());
+    dialog.close();
+  });
+}
+
 function exportCsv(rows, filenamePrefix = 'tasks', weekStart = '') {
   const headers = [
     'Неделя',
