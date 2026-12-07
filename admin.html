@@ -101,7 +101,7 @@
 
       <div class="v2-chrome__actions">
         <button type="button" class="btn btn--secondary btn--small" id="btn-export">Экспорт CSV</button>
-        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Топ</button>
+        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Итоги года</button>
         <button type="button" class="btn btn--ghost btn--small" id="btn-holiday-settings">Новогодние настройки</button>
         <button type="button" class="theme-toggle" id="theme-toggle"></button>
         <button type="button" class="btn btn--ghost btn--small" id="btn-logout">Выйти</button>
@@ -189,8 +189,8 @@
     <div class="top-dialog__inner">
       <div class="top-dialog__head">
         <div>
-          <p class="thanks-dialog__kicker">Анонимно · без имён</p>
-          <p class="modal__title" id="top-title">Топ сотрудников</p>
+          <p class="thanks-dialog__kicker" id="top-kicker">Анонимно · без имён</p>
+          <p class="modal__title" id="top-title">Итоги года</p>
         </div>
         <button type="button" class="btn btn--ghost btn--small" id="top-close">Закрыть</button>
       </div>
@@ -204,6 +204,7 @@
       <div class="top-tabs" role="tablist">
         <button type="button" class="top-tabs__btn top-tabs__btn--active" role="tab" data-top-tab="hours">Часы</button>
         <button type="button" class="top-tabs__btn" role="tab" data-top-tab="punctual">Пунктуальность</button>
+        <button type="button" class="top-tabs__btn" role="tab" data-top-tab="thanks">Спасибо</button>
       </div>
 
       <section id="top-hours" class="top-panel">
@@ -219,6 +220,11 @@
       <section id="top-punctual" class="top-panel hidden">
         <p class="top-note">Кто раньше набрал норму часов на неделе. Время — по последней правке таблицы.</p>
         <div class="top-chart" id="top-punctual-chart"></div>
+      </section>
+
+      <section id="top-thanks" class="top-panel hidden">
+        <p class="top-note" id="top-thanks-note">Кому коллеги чаще всего говорили «Пожалуйста» в этом году.</p>
+        <div class="top-chart" id="top-thanks-chart"></div>
       </section>
 
       <p class="top-foot" id="top-foot"></p>

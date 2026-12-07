@@ -1015,6 +1015,10 @@ async function persistTaskOrder(orderedIds) {
   const weekLabel = document.getElementById('top-week-label');
   const hoursChart = document.getElementById('top-hours-chart');
   const punctualChart = document.getElementById('top-punctual-chart');
+  const thanksChart = document.getElementById('top-thanks-chart');
+  const thanksNote = document.getElementById('top-thanks-note');
+  const kicker = document.getElementById('top-kicker');
+  const weekBar = dialog.querySelector('.top-week');
   const foot = document.getElementById('top-foot');
   const DAY_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
   const MEDALS = ['🥇', '🥈', '🥉'];
@@ -1084,6 +1088,31 @@ async function persistTaskOrder(orderedIds) {
     });
   }
 
+  async function loadThanks() {
+    emptyState(thanksChart, 'Загрузка…');
+    try {
+      const data = await api('/api/thanks/top');
+      thanksNote.textContent = `Кому коллеги чаще всего говорили «Пожалуйста» в ${data.year} году. Всего благодарностей: ${data.total}.`;
+      if (!data.items.length) return emptyState(thanksChart, 'Пока никто никого не поблагодарил.');
+      const max = Math.max(...data.items.map((row) => row.count));
+      thanksChart.replaceChildren();
+      data.items.forEach((row, index) => {
+        const line = el('div', 'top-row top-row--wide');
+        line.style.setProperty('--delay', `${index * 45}ms`);
+        const track = el('div', 'top-track');
+        const seg = el('span', 'top-seg top-seg--thanks');
+        seg.style.width = `${Math.max(6, (row.count / max) * 100)}%`;
+        track.appendChild(seg);
+        const label = el('span', 'top-label', `${MEDALS[index] || `${index + 1}.`} ${row.name}`);
+        label.title = row.name;
+        line.append(label, track, el('span', 'top-value', String(row.count)));
+        thanksChart.appendChild(line);
+      });
+    } catch (error) {
+      emptyState(thanksChart, `Не удалось загрузить: ${error.message}`);
+    }
+  }
+
   async function load() {
     weekLabel.textContent = typeof formatWeekLabel === 'function' ? formatWeekLabel(week) : week;
     emptyState(hoursChart, 'Загрузка…');
@@ -1107,6 +1136,12 @@ async function persistTaskOrder(orderedIds) {
     });
     document.getElementById('top-hours').classList.toggle('hidden', name !== 'hours');
     document.getElementById('top-punctual').classList.toggle('hidden', name !== 'punctual');
+    document.getElementById('top-thanks').classList.toggle('hidden', name !== 'thanks');
+    const named = name === 'thanks';
+    weekBar.classList.toggle('hidden', named);
+    foot.classList.toggle('hidden', named);
+    kicker.textContent = named ? 'С именами · за весь год' : 'Анонимно · без имён';
+    if (named) loadThanks();
   }
 
   openBtn.addEventListener('click', () => {

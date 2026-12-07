@@ -1412,16 +1412,19 @@ html.holiday-anim-tree .holiday-tree {
 }
 
 .top-tabs {
-  display: inline-flex;
+  display: flex;
+  max-width: 100%;
   gap: 4px;
   padding: 3px;
-  margin-bottom: 14px;
+  margin: 14px 0;
   background: #eef4ee;
   border-radius: 99px;
 }
 
 .top-tabs__btn {
-  padding: 6px 16px;
+  flex: 1 1 auto;
+  padding: 6px 12px;
+  white-space: nowrap;
   border: 0;
   border-radius: 99px;
   background: transparent;
@@ -1463,6 +1466,7 @@ html.holiday-anim-tree .holiday-tree {
 .top-dot--admin, .top-seg--admin { background: #c49b58; }
 .top-dot--other, .top-seg--other { background: #9ab8a9; }
 .top-dot--norm { width: 2px; height: 12px; border-radius: 0; background: #a03d4a; }
+.top-seg--thanks { background: linear-gradient(90deg, #c49b58, #e6b95e); }
 .top-seg--fast { background: linear-gradient(90deg, #a03d4a, #c4566a); }
 
 .top-note {
@@ -1542,8 +1546,13 @@ html.holiday-anim-tree .holiday-tree {
   to { transform: scaleX(1); }
 }
 
+.top-row--wide { grid-template-columns: 190px 1fr 40px; }
+.top-row--wide .top-label { overflow: hidden; text-overflow: ellipsis; }
+.top-week.hidden, .top-foot.hidden { display: none; }
+
 @media (max-width: 520px) {
   .top-row { grid-template-columns: 82px 1fr 54px; gap: 6px; }
+  .top-row--wide { grid-template-columns: 120px 1fr 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1557,4 +1566,170 @@ body:has(dialog[open]) .holiday-tree,
 body:has(dialog[open]) .tree-fab,
 body:has(dialog[open]) .thanks-btn--hint {
   animation-play-state: paused;
+}
+
+/* ── Снежки: кнопка, диалог и эффекты прилёта ── */
+.snow-btn {
+  gap: 6px;
+}
+
+.snow-btn__icon {
+  color: #5a9bc4;
+  font-size: 0.95em;
+}
+
+.snow-dialog__hint {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #5e7768;
+}
+
+.snow-dialog__status {
+  min-height: 1.2em;
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2f6f93;
+}
+
+.snow-dialog__throw {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.snow-dialog__prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #bbd0c0;
+}
+
+/* Слой эффектов: поверх страницы, но клики и ввод проходят насквозь */
+.snowfx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowfx__ball {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0, #f1f7fb 45%, #b9d0e0 100%);
+  box-shadow: inset -4px -5px 8px rgba(96, 140, 168, 0.35), 0 2px 8px rgba(40, 80, 110, 0.35);
+  will-change: transform, opacity;
+}
+
+.snowfx__ball--big {
+  box-shadow: inset -14px -16px 26px rgba(96, 140, 168, 0.4), 0 6px 30px rgba(40, 80, 110, 0.4);
+}
+
+.snowfx__splat {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.snowfx__splat-blobs {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.snowfx__blob {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0 78%, rgba(214, 232, 244, 0.95) 94%, rgba(214, 232, 244, 0) 100%);
+}
+
+.snowfx__card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(86vw, 640px);
+  padding: 16px 26px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 40px rgba(40, 80, 110, 0.25);
+  color: #19382f;
+  font-size: clamp(1.1rem, 2.6vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  translate: -50% -50%;
+}
+
+.snowfx__card-icon {
+  color: #5a9bc4;
+  font-size: 1.4em;
+}
+
+.snowfx__mark {
+  position: absolute;
+  width: 0;
+  height: 0;
+  will-change: transform, opacity;
+}
+
+.snowfx__tag {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 10px rgba(40, 80, 110, 0.25);
+  color: #19382f;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.snowfx__tag--left {
+  left: auto;
+  right: 28px;
+}
+
+.snowfx-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #b9d0e0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 24px rgba(40, 80, 110, 0.22);
+  color: #19382f;
+  font-size: 0.88rem;
+  font-weight: 600;
+  animation: thanks-dialog-in 0.3s ease both;
+}
+
+.snowfx-toast__off {
+  padding: 3px 8px;
+  border: 1px solid #bbd0c0;
+  border-radius: 8px;
+  background: #fff;
+  color: #5e7768;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.snowfx-toast__off:hover {
+  background: #eef5fa;
 }

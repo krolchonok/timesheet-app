@@ -135,11 +135,16 @@
           </div>
         </div>
 
-        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Топ</button>
+        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Итоги года</button>
 
         <button type="button" class="btn btn--ghost btn--small thanks-btn" id="btn-thanks">
           <span class="thanks-btn__icon" aria-hidden="true">✦</span>
           Пожалуйста
+        </button>
+
+        <button type="button" class="btn btn--ghost btn--small snow-btn" id="btn-snowball">
+          <span class="snow-btn__icon" aria-hidden="true">❄</span>
+          Снежок
         </button>
 
         <div class="more-menu" id="more-menu">
@@ -289,8 +294,8 @@
     <div class="top-dialog__inner">
       <div class="top-dialog__head">
         <div>
-          <p class="thanks-dialog__kicker">Анонимно · без имён</p>
-          <p class="modal__title" id="top-title">Топ сотрудников</p>
+          <p class="thanks-dialog__kicker" id="top-kicker">Анонимно · без имён</p>
+          <p class="modal__title" id="top-title">Итоги года</p>
         </div>
         <button type="button" class="btn btn--ghost btn--small" id="top-close">Закрыть</button>
       </div>
@@ -304,6 +309,7 @@
       <div class="top-tabs" role="tablist">
         <button type="button" class="top-tabs__btn top-tabs__btn--active" role="tab" data-top-tab="hours">Часы</button>
         <button type="button" class="top-tabs__btn" role="tab" data-top-tab="punctual">Пунктуальность</button>
+        <button type="button" class="top-tabs__btn" role="tab" data-top-tab="thanks">Спасибо</button>
       </div>
 
       <section id="top-hours" class="top-panel">
@@ -319,6 +325,11 @@
       <section id="top-punctual" class="top-panel hidden">
         <p class="top-note">Кто раньше набрал норму часов на неделе. Время — по последней правке таблицы.</p>
         <div class="top-chart" id="top-punctual-chart"></div>
+      </section>
+
+      <section id="top-thanks" class="top-panel hidden">
+        <p class="top-note" id="top-thanks-note">Кому коллеги чаще всего говорили «Пожалуйста» в этом году.</p>
+        <div class="top-chart" id="top-thanks-chart"></div>
       </section>
 
       <p class="top-foot" id="top-foot"></p>
@@ -361,6 +372,46 @@
       </div>
     </form>
 
+  </dialog>
+
+  <dialog class="modal thanks-dialog snow-dialog" id="snowball-dialog" aria-labelledby="snowball-title">
+    <form id="snowball-form">
+      <p class="thanks-dialog__kicker">Зимняя забава</p>
+      <p class="modal__title" id="snowball-title">Кинуть снежок</p>
+      <p class="snow-dialog__hint">Снежок полетит в экран коллеге, когда он в следующий раз откроет расписание. Не мешает работе и показывается не дольше 5 минут.</p>
+
+      <label class="modal__field">
+        <span>От кого</span>
+        <select id="snowball-from" required></select>
+      </label>
+
+      <label class="modal__field">
+        <span>Кому</span>
+        <select id="snowball-to" required></select>
+      </label>
+
+      <label class="settings-check thanks-anon">
+        <input type="checkbox" id="snowball-anon">
+        <span>Анонимно <small>(без подписи на снежке)</small></span>
+      </label>
+
+      <p class="form-error hidden" id="snowball-error" role="alert"></p>
+      <p class="snow-dialog__status" id="snowball-status" aria-live="polite"></p>
+
+      <div class="snow-dialog__throw">
+        <button type="submit" class="btn btn--primary btn--small" id="snowball-throw">Кинуть ❄</button>
+        <button type="button" class="btn btn--secondary btn--small" id="snowball-throw10">×10 залпом</button>
+      </div>
+
+      <div class="snow-dialog__prefs">
+        <label class="settings-check"><input type="checkbox" id="snowball-pref-receive"><span>Принимать снежки</span></label>
+        <label class="settings-check"><input type="checkbox" id="snowball-pref-sound"><span>Звук</span></label>
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="snowball-close">Закрыть</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog class="modal greeting-dialog" id="greeting-dialog" aria-labelledby="greeting-title">
@@ -433,6 +484,7 @@
   <script src="app.js"></script>
   <script src="tour.js"></script>
   <script src="feedback.js"></script>
+  <script src="snowball.js"></script>
   <script src="new.js"></script>
 </body>
 </html>

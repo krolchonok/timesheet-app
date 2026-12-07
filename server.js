@@ -220,6 +220,20 @@ function migrateDb() {
   if (!columnExists('thanks', 'is_anonymous')) {
     db.exec('ALTER TABLE thanks ADD COLUMN is_anonymous INTEGER NOT NULL DEFAULT 0');
   }
+
+  if (!tableExists('snowballs')) {
+    db.exec(`
+      CREATE TABLE snowballs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          from_fio TEXT NOT NULL,
+          to_fio TEXT NOT NULL,
+          is_anonymous INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          delivered_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS snowballs_pending ON snowballs(to_fio, delivered_at);
+    `);
+  }
 }
 
 function seedTaskCategories() {
@@ -1087,6 +1101,21 @@ app.get('/api/thanks/random', (req, res) => {
 });
 
 // полная лента с авторами — только для админа
+// кому за год сказали «пожалуйста» чаще всего (только получатели и числа, без отправителей)
+app.get('/api/thanks/top', (req, res) => {
+  const year = String(new Date().getFullYear());
+  const rows = db.prepare(`
+    SELECT MIN(to_fio) AS name, COUNT(*) AS count
+    FROM thanks
+    WHERE substr(created_at, 1, 4) = ?
+    GROUP BY LOWER(to_fio)
+    ORDER BY count DESC, name COLLATE NOCASE
+    LIMIT 10
+  `).all(year);
+  const total = db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE substr(created_at, 1, 4) = ?').get(year).n;
+  res.json({ year: Number(year), total, items: rows });
+});
+
 app.get('/api/thanks/feed', adminRequired, (req, res) => {
   const rows = db.prepare(`
     SELECT id, from_fio, to_fio, message, created_at, is_anonymous
@@ -1101,6 +1130,69 @@ app.delete('/api/thanks/:thanksId', adminRequired, (req, res) => {
   if (!row) return res.status(404).json({ error: 'Not found' });
   db.prepare('DELETE FROM thanks WHERE id = ?').run(id);
   res.json({ ok: true });
+});
+
+// --- снежки: бросаем сейчас, прилетают получателю при следующем открытии расписания ---
+// Дневных лимитов нет. Только технический потолок невыданных снежков на одного получателя,
+// чтобы не раздувать базу. Доставленные хранятся неделю и чистятся.
+const SNOWBALL_PENDING_CAP = 500;
+const SNOWBALL_MAX_PER_REQUEST = 50;
+const SNOWBALL_SHOW_LIMIT = 60;
+const SNOWBALL_KEEP_DAYS = 7;
+
+app.post('/api/snowballs', (req, res) => {
+  const payload = req.body || {};
+  const from = getActivePerson(String(payload.from_fio || '').trim());
+  const to = getActivePerson(String(payload.to_fio || '').trim());
+  if (!from) return res.status(400).json({ error: 'Сначала выберите своё ФИО' });
+  if (!to) return res.status(400).json({ error: 'Выберите коллегу из списка' });
+  if (from.name === to.name) return res.status(400).json({ error: 'Снежок в себя — это уже слишком. Выберите коллегу' });
+
+  const wanted = Math.min(Math.max(parseInt(payload.count, 10) || 1, 1), SNOWBALL_MAX_PER_REQUEST);
+  const waiting = db.prepare(
+    'SELECT COUNT(*) AS n FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL'
+  ).get(to.name).n;
+  const room = SNOWBALL_PENDING_CAP - waiting;
+  if (room <= 0) {
+    return res.status(429).json({ error: `${to.name} уже завален снежками по самую макушку. Подождите, пока он их получит` });
+  }
+  const count = Math.min(wanted, room);
+  const anonymous = payload.anonymous ? 1 : 0;
+  const now = utcNow();
+  const insert = db.prepare(
+    'INSERT INTO snowballs (from_fio, to_fio, is_anonymous, created_at) VALUES (?, ?, ?, ?)'
+  );
+  db.transaction(() => {
+    for (let i = 0; i < count; i += 1) insert.run(from.name, to.name, anonymous, now);
+  })();
+  res.status(201).json({ ok: true, thrown: count });
+});
+
+// Забирает ожидающие снежки и сразу помечает их доставленными: показываются один раз.
+app.get('/api/snowballs/pending', (req, res) => {
+  const fio = String(req.query.fio || '').trim();
+  const person = getActivePerson(fio);
+  if (!person) return res.json({ total: 0, items: [] });
+
+  const now = utcNow();
+  const result = db.transaction(() => {
+    const total = db.prepare(
+      'SELECT COUNT(*) AS n FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL'
+    ).get(person.name).n;
+    // самые старые первыми: первый прилетевший — тот, кто бросил раньше всех
+    const items = db.prepare(`
+      SELECT id, CASE WHEN is_anonymous = 1 THEN '' ELSE from_fio END AS from_fio
+      FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL
+      ORDER BY id LIMIT ?
+    `).all(person.name, SNOWBALL_SHOW_LIMIT);
+    db.prepare('UPDATE snowballs SET delivered_at = ? WHERE to_fio = ? AND delivered_at IS NULL').run(now, person.name);
+    return { total, items };
+  })();
+
+  const cutoff = new Date(Date.now() - SNOWBALL_KEEP_DAYS * 86400000).toISOString().replace(/\.\d+Z$/, '');
+  db.prepare('DELETE FROM snowballs WHERE delivered_at IS NOT NULL AND delivered_at < ?').run(cutoff);
+  res.set('Cache-Control', 'no-store');
+  res.json(result);
 });
 
 // --- анонимный топ сотрудников: ни имён, ни ФИО в ответе ---
@@ -1152,7 +1244,7 @@ app.get('/api/top', (req, res) => {
 
 // static assets: explicit allowlist only — never blanket-serve BASE_DIR
 // (that would also expose .env, data/timesheet.db, server.js, node_modules, etc.)
-const STATIC_FILES = ['styles.css', 'new.css', 'app.js', 'admin.js', 'login.js', 'api.js', 'week.js', 'table-resize.js', 'tour.js', 'new.js', 'schedule-import.js', 'feedback.js', 'holiday-garland.svg', 'holiday-tree.svg'];
+const STATIC_FILES = ['styles.css', 'new.css', 'app.js', 'admin.js', 'login.js', 'api.js', 'week.js', 'table-resize.js', 'tour.js', 'new.js', 'schedule-import.js', 'feedback.js', 'snowball.js', 'holiday-garland.svg', 'holiday-tree.svg'];
 for (const file of STATIC_FILES) {
   app.get(`/${file}`, (req, res) => res.sendFile(path.join(BASE_DIR, file)));
 }
