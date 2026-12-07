@@ -423,9 +423,14 @@ document.addEventListener('keydown', (e) => {
   focusCell(target, direction);
 });
 
-// ── UI appearance: default (soft) / grid (cell borders) ──
+// ── UI appearance: soft / grid / New Year ──
 const THEME_STORAGE_KEY = 'timesheet-theme';
-const THEMES = ['default', 'grid'];
+const THEMES = ['default', 'grid', 'holiday'];
+const THEME_LABELS = {
+  default: 'Оформление: обычное',
+  grid: 'Оформление: с обводкой',
+  holiday: 'Оформление: новогоднее',
+};
 
 function getTheme() {
   const value = document.documentElement.getAttribute('data-theme') || 'default';
@@ -449,14 +454,15 @@ function setTheme(theme) {
 function initThemeToggle(button) {
   if (!button) return;
   const render = () => {
-    const active = getTheme() === 'grid';
-    button.textContent = active ? 'Оформление: с обводкой' : 'Оформление: обычное';
-    button.setAttribute('aria-pressed', String(active));
-    button.title = 'Обычное — мягкие границы; с обводкой — сетка ячеек таблицы';
+    const theme = getTheme();
+    button.textContent = THEME_LABELS[theme];
+    button.setAttribute('aria-label', `${THEME_LABELS[theme]}. Переключить оформление`);
+    button.setAttribute('aria-pressed', String(theme !== 'default'));
+    button.title = 'Обычное → с обводкой → новогоднее';
   };
   render();
   button.addEventListener('click', () => {
-    setTheme(getTheme() === 'grid' ? 'default' : 'grid');
+    setTheme(THEMES[(THEMES.indexOf(getTheme()) + 1) % THEMES.length]);
     render();
     refreshTextareaHeights();
   });

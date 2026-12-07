@@ -45,6 +45,27 @@
   --col-actions: 5.5%;
 }
 
+/* Seasonal palette: winter paper, fir needles and brass ornaments. */
+:root[data-theme="holiday"] {
+  --bg: #eaf1eb;
+  --surface: #fcfdf9;
+  --surface-elevated: #ffffff;
+  --surface-muted: #e8f0e9;
+  --border: #bbd0c0;
+  --border-subtle: #dce8dd;
+  --text: #19382f;
+  --text-muted: #476558;
+  --text-faint: #5e7768;
+  --primary: #1b6049;
+  --primary-hover: #134a39;
+  --primary-soft: rgba(27, 96, 73, 0.11);
+  --accent: #a03d4a;
+  --accent-hover: #87303b;
+  --accent-soft: rgba(160, 61, 74, 0.12);
+  --total-bg: #e2eee4;
+  --shadow: 0 2px 8px rgba(20, 67, 45, 0.08);
+}
+
 .hidden {
   display: none !important;
 }
