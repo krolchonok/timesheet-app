@@ -78,6 +78,7 @@ function setAdminMode(mode) {
       renderTaskNameTemplateList(taskNameTemplates);
     });
     loadProblemReports();
+    loadThanks();
   } else {
     renderCompletion();
     render();
@@ -773,6 +774,53 @@ function renderTaskNameTemplateList(items) {
     chip.appendChild(remove);
     el.appendChild(chip);
   });
+}
+
+async function loadThanks() {
+  const el = document.getElementById('thanks-list');
+  if (!el) return;
+  el.textContent = 'Загрузка…';
+  try {
+    const items = await api('/api/thanks/feed');
+    el.replaceChildren();
+    if (!items.length) {
+      el.textContent = 'Пока нет благодарностей';
+      return;
+    }
+    items.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'problem-report-card';
+
+      const meta = document.createElement('div');
+      meta.className = 'problem-report-card__meta';
+      const when = item.created_at ? new Date(`${item.created_at}Z`).toLocaleString('ru-RU') : '';
+      meta.textContent = [when, `${item.from_fio} → ${item.to_fio}`, item.is_anonymous ? 'анонимно' : '']
+        .filter(Boolean)
+        .join(' · ');
+
+      const text = document.createElement('p');
+      text.className = 'problem-report-card__comment';
+      text.textContent = item.message || '(без текста)';
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn--ghost btn--small';
+      remove.textContent = 'Удалить';
+      remove.addEventListener('click', async () => {
+        if (!confirm('Удалить благодарность?')) return;
+        try {
+          await api(`/api/thanks/${item.id}`, { method: 'DELETE' });
+          await loadThanks();
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+      card.append(meta, text, remove);
+      el.appendChild(card);
+    });
+  } catch (error) {
+    el.textContent = `Не удалось загрузить: ${error.message}`;
+  }
 }
 
 async function loadProblemReports() {

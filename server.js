@@ -1093,6 +1093,14 @@ app.get('/api/thanks/feed', adminRequired, (req, res) => {
   res.json(rows);
 });
 
+app.delete('/api/thanks/:thanksId', adminRequired, (req, res) => {
+  const id = parseInt(req.params.thanksId, 10);
+  const row = db.prepare('SELECT id FROM thanks WHERE id = ?').get(id);
+  if (!row) return res.status(404).json({ error: 'Not found' });
+  db.prepare('DELETE FROM thanks WHERE id = ?').run(id);
+  res.json({ ok: true });
+});
+
 // static assets: explicit allowlist only — never blanket-serve BASE_DIR
 // (that would also expose .env, data/timesheet.db, server.js, node_modules, etc.)
 const STATIC_FILES = ['styles.css', 'new.css', 'app.js', 'admin.js', 'login.js', 'api.js', 'week.js', 'table-resize.js', 'tour.js', 'new.js', 'schedule-import.js', 'feedback.js', 'holiday-garland.svg', 'holiday-tree.svg'];
