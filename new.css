@@ -359,6 +359,11 @@
   border-radius: 0;
 }
 
+.app--v2-admin .v2-chrome__filters {
+  /* не даём фильтрам сжиматься под кнопки справа — при нехватке места переносим строкой ниже */
+  flex: 1 1 440px;
+}
+
 .app--v2-admin .completion-panel {
   position: sticky;
   top: var(--v2-chrome-h, 0px);
