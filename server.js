@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
+const net = require('net');
 const express = require('express');
 const cookieSession = require('cookie-session');
 const Database = require('better-sqlite3');
@@ -434,9 +435,23 @@ if (isProduction() && (SECRET_KEY === DEV_SECRET_KEY || !SECRET_KEY)) {
 initDb();
 
 const app = express();
-// Доверяем заголовкам с IP только от явно указанного reverse proxy.
+// Локальному nginx доверяем по умолчанию; удалённый прокси — только по явному IP.
+// Express берёт ближайший к приложению адрес из X-Forwarded-For, не доверяя
+// добавленным клиентом адресам слева в заголовке.
 const trustedProxyIp = (process.env.TIMESHEET_TRUSTED_PROXY_IP || '').trim();
-if (trustedProxyIp) app.set('trust proxy', (ip) => ip === trustedProxyIp);
+const isTrustedProxy = (ip) => ip === '127.0.0.1' || ip === '::1' ||
+  ip === '::ffff:127.0.0.1' || (trustedProxyIp !== '' && ip === trustedProxyIp);
+app.set('trust proxy', isTrustedProxy);
+
+function clientIp(req) {
+  const peer = req.socket.remoteAddress || '';
+  if (!isTrustedProxy(peer)) return peer;
+  // X-Real-IP должен быть ПЕРЕЗАПИСАН nginx через $remote_addr, а не принят от клиента.
+  // Отдаём ему приоритет: X-Forwarded-For мог быть прислан самим посетителем.
+  const realIp = (req.get('X-Real-IP') || '').trim();
+  if (net.isIP(realIp)) return realIp;
+  return req.ip;
+}
 app.use(express.json());
 app.use(
   cookieSession({
@@ -478,7 +493,7 @@ app.use((req, res, next) => {
     try {
       db.prepare(`INSERT INTO api_audit_logs (created_at, category, action, ip, actor, target, week_start)
                   VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
-        utcNow(), category, action, req.ip, String(actor).slice(0, 100),
+        utcNow(), category, action, clientIp(req), String(actor).slice(0, 100),
         String(target).slice(0, 100), String(week).slice(0, 10)
       );
     } catch (error) {
@@ -1198,9 +1213,8 @@ app.delete('/api/thanks/:thanksId', adminRequired, (req, res) => {
   res.json({ ok: true });
 });
 
-// --- снежки: бросаем сейчас, прилетают получателю при следующем открытии расписания ---
-// От одного человека одному получателю лежит не больше одного невыданного снежка:
-// пока тот не прилетел, второй не бросить. Дневных лимитов нет.
+// --- снежки: бросаем без лимита, получатель решает, когда их показать ---
+// За один просмотр показываем до 60; остальные остаются на следующий раз.
 // Доставленные хранятся неделю и чистятся.
 const SNOWBALL_SHOW_LIMIT = 60;
 const SNOWBALL_KEEP_DAYS = 7;
@@ -1213,45 +1227,47 @@ app.post('/api/snowballs', (req, res) => {
   if (!to) return res.status(400).json({ error: 'Выберите коллегу из списка' });
   if (from.name === to.name) return res.status(400).json({ error: 'Снежок в себя — это уже слишком. Выберите коллегу' });
 
-  const already = db.prepare(
-    'SELECT COUNT(*) AS n FROM snowballs WHERE from_fio = ? AND to_fio = ? AND delivered_at IS NULL'
-  ).get(from.name, to.name).n;
-  if (already > 0) {
-    return res.status(409).json({ error: `Ваш снежок для «${to.name}» уже ждёт своего часа. Новый можно кинуть, когда он прилетит` });
-  }
-
   const createdAt = utcNow();
   const result = db.prepare(
     'INSERT INTO snowballs (from_fio, to_fio, is_anonymous, created_at) VALUES (?, ?, ?, ?)'
   ).run(from.name, to.name, payload.anonymous ? 1 : 0, createdAt);
-  console.info(JSON.stringify({ event: 'snowball_thrown', id: result.lastInsertRowid.toString(), ip: req.ip, at: createdAt }));
+  console.info(JSON.stringify({ event: 'snowball_thrown', id: result.lastInsertRowid.toString(), ip: clientIp(req), at: createdAt }));
   res.status(201).json({ ok: true, thrown: 1 });
 });
 
-// Забирает ожидающие снежки и сразу помечает их доставленными: показываются один раз.
+// Предпросмотр ничего не списывает: отмена оставляет снежки до следующего открытия.
 app.get('/api/snowballs/pending', (req, res) => {
-  const fio = String(req.query.fio || '').trim();
-  const person = getActivePerson(fio);
-  if (!person) return res.json({ total: 0, items: [] });
+  const person = getActivePerson(String(req.query.fio || '').trim());
+  res.set('Cache-Control', 'no-store');
+  if (!person) return res.json({ total: 0 });
+  const total = db.prepare(
+    'SELECT COUNT(*) AS n FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL'
+  ).get(person.name).n;
+  res.json({ total });
+});
 
-  const now = utcNow();
+// Списываем только запрошенную порцию после согласия на показ.
+app.post('/api/snowballs/claim', (req, res) => {
+  const person = getActivePerson(String(req.body?.fio || '').trim());
+  res.set('Cache-Control', 'no-store');
+  if (!person) return res.status(400).json({ error: 'Выберите своё ФИО' });
   const result = db.transaction(() => {
     const total = db.prepare(
       'SELECT COUNT(*) AS n FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL'
     ).get(person.name).n;
-    // самые старые первыми: первый прилетевший — тот, кто бросил раньше всех
     const items = db.prepare(`
       SELECT id, CASE WHEN is_anonymous = 1 THEN '' ELSE from_fio END AS from_fio
       FROM snowballs WHERE to_fio = ? AND delivered_at IS NULL
       ORDER BY id LIMIT ?
     `).all(person.name, SNOWBALL_SHOW_LIMIT);
-    db.prepare('UPDATE snowballs SET delivered_at = ? WHERE to_fio = ? AND delivered_at IS NULL').run(now, person.name);
+    const mark = db.prepare('UPDATE snowballs SET delivered_at = ? WHERE id = ?');
+    const now = utcNow();
+    items.forEach((item) => mark.run(now, item.id));
     return { total, items };
   })();
 
   const cutoff = new Date(Date.now() - SNOWBALL_KEEP_DAYS * 86400000).toISOString().replace(/\.\d+Z$/, '');
   db.prepare('DELETE FROM snowballs WHERE delivered_at IS NOT NULL AND delivered_at < ?').run(cutoff);
-  res.set('Cache-Control', 'no-store');
   res.json(result);
 });
 

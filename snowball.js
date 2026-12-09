@@ -7,6 +7,9 @@
   const MUTE_KEY = 'timesheet-snowball-mute';
   const MAX_SHOW_MS = 5 * 60 * 1000;
   const TYPING_PAUSE_MS = 2500;
+  const CONFIRM_FROM = 6;
+  const SNOOZE_MS = 10 * 60 * 1000;
+  const LOCK_MS = 30 * 1000;
 
   const els = {
     open: document.getElementById('btn-snowball'),
@@ -21,6 +24,10 @@
     close: document.getElementById('snowball-close'),
     prefReceive: document.getElementById('snowball-pref-receive'),
     prefSound: document.getElementById('snowball-pref-sound'),
+    incoming: document.getElementById('snowball-incoming-dialog'),
+    incomingText: document.getElementById('snowball-incoming-text'),
+    incomingLater: document.getElementById('snowball-incoming-later'),
+    incomingShow: document.getElementById('snowball-incoming-show'),
   };
   if (!els.dialog || !els.open) return;
 
@@ -332,7 +339,7 @@
     const toast = document.createElement('div');
     toast.className = 'snowfx-toast';
     const text = document.createElement('span');
-    const extra = total > shown ? ` (долетят ${shown})` : '';
+    const extra = total > shown ? ` (сейчас ${shown}, остальные позже)` : '';
     text.textContent = `❄ Вам кинули снежков: ${total}${extra}`;
     const off = document.createElement('button');
     off.type = 'button';
@@ -378,6 +385,60 @@
     }
   }
 
+  function confirmIncoming(total) {
+    return new Promise((resolve) => {
+      els.incomingText.textContent = `Вам пришло ${total} снежков. Показать их сейчас? Если не хотите отвлекаться, нажмите «Не сейчас» — снежки останутся до следующего открытия расписания.`;
+      const finish = () => resolve(els.incoming.returnValue === 'show');
+      els.incoming.addEventListener('close', finish, { once: true });
+      els.incoming.returnValue = 'later';
+      els.incoming.showModal();
+    });
+  }
+  els.incomingLater.addEventListener('click', () => els.incoming.close('later'));
+  els.incomingShow.addEventListener('click', () => els.incoming.close('show'));
+
+  // Одна вкладка на сотрудника получает право спросить и показать снежки.
+  // Web Locks атомарны; для браузеров без них — обновляемая метка в localStorage.
+  async function withDeliveryLock(fio, callback) {
+    const key = `timesheet-snowball-delivery:${fio}`;
+    if (navigator.locks?.request) {
+      return navigator.locks.request(key, { ifAvailable: true }, (lock) => lock ? callback() : undefined);
+    }
+    const token = `${Date.now()}:${Math.random()}`;
+    try {
+      const previous = JSON.parse(localStorage.getItem(key) || 'null');
+      if (previous && previous.until > Date.now()) return;
+      localStorage.setItem(key, JSON.stringify({ token, until: Date.now() + LOCK_MS }));
+      if (JSON.parse(localStorage.getItem(key) || 'null')?.token !== token) return;
+    } catch (_) {
+      // localStorage может быть запрещён; сервер всё равно выдаёт каждый снежок лишь однажды.
+      return callback();
+    }
+    const renew = window.setInterval(() => {
+      try {
+        if (JSON.parse(localStorage.getItem(key) || 'null')?.token === token) {
+          localStorage.setItem(key, JSON.stringify({ token, until: Date.now() + LOCK_MS }));
+        }
+      } catch (_) {}
+    }, LOCK_MS / 3);
+    try { return await callback(); } finally {
+      window.clearInterval(renew);
+      try {
+        if (JSON.parse(localStorage.getItem(key) || 'null')?.token === token) localStorage.removeItem(key);
+      } catch (_) {}
+    }
+  }
+
+  function snoozeKey(fio) { return `timesheet-snowball-snooze:${fio}`; }
+  function snoozed(fio) {
+    try { return Number(localStorage.getItem(snoozeKey(fio))) > Date.now(); }
+    catch (_) { return false; }
+  }
+  function snooze(fio) {
+    try { localStorage.setItem(snoozeKey(fio), String(Date.now() + SNOOZE_MS)); }
+    catch (_) {}
+  }
+
   async function deliver() {
     if (getFlag(OFF_KEY)) return;
     // имя сотрудника подставляется после загрузки списка людей
@@ -388,8 +449,26 @@
     }
     if (!fio) return;
     try {
-      const data = await api(`/api/snowballs/pending?fio=${encodeURIComponent(fio)}`);
-      await play(data);
+      await withDeliveryLock(fio, async () => {
+        if (getFlag(OFF_KEY) || snoozed(fio) || me() !== fio) return;
+        const pending = await api(`/api/snowballs/pending?fio=${encodeURIComponent(fio)}`);
+        if (!pending.total) return;
+        if (pending.total >= CONFIRM_FROM) {
+          // Не перекрываем другие окна; отказ ничего не списывает на сервере.
+          while (document.querySelector('dialog[open]') || document.getElementById('holiday-intro')) await sleep(500);
+          if (getFlag(OFF_KEY) || snoozed(fio) || me() !== fio) return;
+          if (!(await confirmIncoming(pending.total))) {
+            snooze(fio); // остальные открытые вкладки не повторяют вопрос
+            return;
+          }
+        }
+        if (getFlag(OFF_KEY) || me() !== fio) return;
+        const data = await api('/api/snowballs/claim', {
+          method: 'POST',
+          body: JSON.stringify({ fio }),
+        });
+        await play(data);
+      });
     } catch (_) {
       // снежки — не критичная функция: тихо молчим
     }
