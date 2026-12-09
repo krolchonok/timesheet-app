@@ -81,6 +81,7 @@
       <nav class="admin-tabs v2-admin-tabs" aria-label="Режим админ-панели">
         <button type="button" class="admin-tabs__btn admin-tabs__btn--active" data-mode="view">Просмотр</button>
         <button type="button" class="admin-tabs__btn" data-mode="manage">Управление</button>
+        <button type="button" class="admin-tabs__btn" data-mode="logs">Логи</button>
       </nav>
 
       <div class="v2-chrome__filters" id="toolbar-view">
@@ -178,6 +179,25 @@
           <input type="checkbox" id="setting-allow-project-tasks">
           <span>Разрешить доп. проектные задачи у сотрудников</span>
         </label>
+      </div>
+    </section>
+
+    <section class="manage-panel hidden" id="panel-logs">
+      <div class="manage-block">
+        <h3 class="manage-block__title">Логи API</h3>
+        <p class="manage-block__hint">Успешные отправки снежков и «Пожалуйста», изменения расписаний. Записи появляются после обновления сервера; IP посетителя за nginx требует настройки доверенного прокси.</p>
+        <div class="people-form">
+          <label for="logs-category">События</label>
+          <select id="logs-category">
+            <option value="all">Все</option>
+            <option value="snowballs">Снежки</option>
+            <option value="thanks">Пожалуйста</option>
+            <option value="tasks">Расписание</option>
+          </select>
+          <button type="button" class="btn btn--secondary btn--small" id="logs-refresh">Обновить</button>
+        </div>
+        <div id="logs-list" class="problem-reports-list" aria-live="polite"></div>
+        <button type="button" class="btn btn--ghost btn--small hidden" id="logs-more">Ещё 50</button>
       </div>
     </section>
 

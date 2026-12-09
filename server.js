@@ -221,6 +221,22 @@ function migrateDb() {
     db.exec('ALTER TABLE thanks ADD COLUMN is_anonymous INTEGER NOT NULL DEFAULT 0');
   }
 
+  if (!tableExists('api_audit_logs')) {
+    db.exec(`
+      CREATE TABLE api_audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        category TEXT NOT NULL,
+        action TEXT NOT NULL,
+        ip TEXT NOT NULL,
+        actor TEXT NOT NULL DEFAULT '',
+        target TEXT NOT NULL DEFAULT '',
+        week_start TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX api_audit_logs_category_id ON api_audit_logs(category, id DESC);
+    `);
+  }
+
   if (!tableExists('snowballs')) {
     db.exec(`
       CREATE TABLE snowballs (
@@ -432,6 +448,45 @@ app.use(
     maxAge: 30 * 24 * 60 * 60 * 1000,
   })
 );
+
+// Журналируем только успешные изменения нужных API, без текстов сообщений и задач.
+app.use((req, res, next) => {
+  const method = req.method;
+  const route = req.path;
+  let category;
+  let action;
+  if (method === 'POST' && route === '/api/snowballs') {
+    category = 'snowballs'; action = 'Отправлен снежок';
+  } else if (method === 'POST' && route === '/api/thanks') {
+    category = 'thanks'; action = 'Отправлено «Пожалуйста»';
+  } else if (['POST', 'PUT', 'DELETE'].includes(method) &&
+      (/^\/api\/tasks(?:\/\d+(?:\/copy|\/transfer)?)?$/.test(route) || route === '/api/tasks/reorder')) {
+    category = 'tasks';
+    action = `${method} ${route.replace(/\/\d+/, '/:id')}`;
+  } else {
+    return next();
+  }
+  const taskId = category === 'tasks' ? route.match(/^\/api\/tasks\/(\d+)/)?.[1] : null;
+  const previousTask = taskId ? getTask(Number(taskId)) : null;
+  res.on('finish', () => {
+    if (res.statusCode < 200 || res.statusCode >= 300) return;
+    const body = req.body || {};
+    const task = (taskId ? getTask(Number(taskId)) : null) || previousTask;
+    const actor = category === 'tasks' ? (body.fio || task?.fio || '') : (body.from_fio || '');
+    const target = category === 'tasks' ? (taskId || '') : (body.to_fio || '');
+    const week = category === 'tasks' ? (body.week_start || req.query.week || task?.week_start || '') : '';
+    try {
+      db.prepare(`INSERT INTO api_audit_logs (created_at, category, action, ip, actor, target, week_start)
+                  VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+        utcNow(), category, action, req.ip, String(actor).slice(0, 100),
+        String(target).slice(0, 100), String(week).slice(0, 10)
+      );
+    } catch (error) {
+      console.error('Не удалось записать API-лог:', error);
+    }
+  });
+  next();
+});
 
 function currentUser(req) {
   const userId = req.session && req.session.user_id;
@@ -1052,6 +1107,23 @@ app.delete('/api/problem-reports/:reportId', adminRequired, (req, res) => {
   if (!row) return res.status(404).json({ error: 'Not found' });
   db.prepare('DELETE FROM problem_reports WHERE id = ?').run(reportId);
   res.json({ ok: true });
+});
+
+// Последние события API — только администратору, без текстов задач и сообщений.
+app.get('/api/admin/logs', adminRequired, (req, res) => {
+  const category = String(req.query.category || 'all');
+  if (!['all', 'snowballs', 'thanks', 'tasks'].includes(category)) {
+    return res.status(400).json({ error: 'Неизвестный тип событий' });
+  }
+  const before = Number(req.query.before);
+  if (req.query.before && (!Number.isSafeInteger(before) || before < 1)) {
+    return res.status(400).json({ error: 'Некорректная страница' });
+  }
+  const rows = db.prepare(`SELECT id, created_at, category, action, ip, actor, target, week_start
+    FROM api_audit_logs WHERE (@category = 'all' OR category = @category)
+      AND (@before = 0 OR id < @before) ORDER BY id DESC LIMIT 51`).all({ category, before: req.query.before ? before : 0 });
+  res.set('Cache-Control', 'no-store');
+  res.json({ items: rows.slice(0, 50), next_before: rows.length > 50 ? rows[49].id : null });
 });
 
 // --- thanks (спасибо от сотрудника к сотруднику) ---

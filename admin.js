@@ -8,6 +8,7 @@ const adminTitle = document.getElementById('admin-title');
 const adminSubtitle = document.getElementById('admin-subtitle');
 const panelView = document.getElementById('panel-view');
 const panelManage = document.getElementById('panel-manage');
+const panelLogs = document.getElementById('panel-logs');
 const toolbarView = document.getElementById('toolbar-view');
 const emptyHint = document.getElementById('empty-hint');
 const userBadge = document.getElementById('user-badge');
@@ -52,6 +53,10 @@ const ADMIN_MODE_COPY = {
     title: 'Управление',
     subtitle: 'Сотрудники и категории отчётных задач',
   },
+  logs: {
+    title: 'Логи',
+    subtitle: 'История изменений API',
+  },
 };
 
 function setAdminMode(mode) {
@@ -61,6 +66,7 @@ function setAdminMode(mode) {
   });
   panelView.classList.toggle('hidden', mode !== 'view');
   panelManage.classList.toggle('hidden', mode !== 'manage');
+  panelLogs.classList.toggle('hidden', mode !== 'logs');
   toolbarView.classList.toggle('hidden', mode !== 'view');
   usersListToolbar.classList.toggle('hidden', mode !== 'view');
   usersListEl.classList.toggle('hidden', mode !== 'view');
@@ -79,6 +85,8 @@ function setAdminMode(mode) {
     });
     loadProblemReports();
     loadThanks();
+  } else if (mode === 'logs') {
+    loadApiLogs();
   } else {
     renderCompletion();
     render();
@@ -775,6 +783,58 @@ function renderTaskNameTemplateList(items) {
     el.appendChild(chip);
   });
 }
+
+let logsNextBefore = null;
+let logsLoading = false;
+async function loadApiLogs(more = false) {
+  if (logsLoading) return;
+  logsLoading = true;
+  const list = document.getElementById('logs-list');
+  const moreButton = document.getElementById('logs-more');
+  const category = document.getElementById('logs-category').value;
+  if (!more) {
+    logsNextBefore = null;
+    list.textContent = 'Загрузка…';
+  }
+  moreButton.classList.add('hidden');
+  try {
+    const params = new URLSearchParams({ category });
+    if (more && logsNextBefore) params.set('before', logsNextBefore);
+    const data = await api(`/api/admin/logs?${params}`);
+    if (!more) list.replaceChildren();
+    data.items.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'problem-report-card';
+      const meta = document.createElement('div');
+      meta.className = 'problem-report-card__meta';
+      const when = new Date(`${item.created_at}Z`).toLocaleString('ru-RU');
+      meta.textContent = `${when} · ${item.action} · IP: ${item.ip}`;
+      const detail = document.createElement('p');
+      detail.className = 'problem-report-card__comment';
+      const parts = [];
+      if (item.actor) parts.push(`От: ${item.actor}`);
+      if (item.target) parts.push(`${item.category === 'tasks' ? 'Задача' : 'Кому'}: ${item.target}`);
+      if (item.week_start) parts.push(`Неделя: ${item.week_start}`);
+      detail.textContent = parts.join(' · ') || 'Данные не указаны';
+      card.append(meta, detail);
+      list.appendChild(card);
+    });
+    if (!list.children.length) list.textContent = 'Пока нет записей';
+    logsNextBefore = data.next_before;
+    moreButton.classList.toggle('hidden', !logsNextBefore);
+  } catch (error) {
+    const message = document.createElement('p');
+    message.textContent = `Не удалось загрузить логи: ${error.message}`;
+    if (!more) list.replaceChildren();
+    list.appendChild(message);
+  } finally {
+    logsLoading = false;
+  }
+}
+
+document.getElementById('logs-category').addEventListener('change', () => loadApiLogs());
+document.getElementById('logs-refresh').addEventListener('click', () => loadApiLogs());
+document.getElementById('logs-more').addEventListener('click', () => loadApiLogs(true));
 
 async function loadThanks() {
   const el = document.getElementById('thanks-list');
