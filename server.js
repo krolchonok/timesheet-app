@@ -418,6 +418,9 @@ if (isProduction() && (SECRET_KEY === DEV_SECRET_KEY || !SECRET_KEY)) {
 initDb();
 
 const app = express();
+// Доверяем заголовкам с IP только от явно указанного reverse proxy.
+const trustedProxyIp = (process.env.TIMESHEET_TRUSTED_PROXY_IP || '').trim();
+if (trustedProxyIp) app.set('trust proxy', (ip) => ip === trustedProxyIp);
 app.use(express.json());
 app.use(
   cookieSession({
@@ -1053,7 +1056,6 @@ app.delete('/api/problem-reports/:reportId', adminRequired, (req, res) => {
 
 // --- thanks (спасибо от сотрудника к сотруднику) ---
 const THANKS_MAX_LENGTH = 280;
-const THANKS_DAILY_LIMIT = 10;
 
 app.post('/api/thanks', (req, res) => {
   const payload = req.body || {};
@@ -1073,14 +1075,6 @@ app.post('/api/thanks', (req, res) => {
   // получатель — любой текст: коллега из списка, отдел, «весь отдел», кто угодно
   const toName = (getActivePerson(toFio) || {}).name || toFio;
   if (!from) return res.status(404).json({ error: 'Сотрудник не найден' });
-
-  const dayStart = `${new Date().toISOString().slice(0, 10)}T00:00:00`;
-  const sentToday = db.prepare(
-    'SELECT COUNT(*) AS n FROM thanks WHERE from_fio = ? AND created_at >= ?'
-  ).get(from.name, dayStart).n;
-  if (sentToday >= THANKS_DAILY_LIMIT) {
-    return res.status(429).json({ error: `Не больше ${THANKS_DAILY_LIMIT} благодарностей в день — продолжите завтра` });
-  }
 
   const anonymous = payload.anonymous ? 1 : 0;
   const cur = db.prepare(
@@ -1154,9 +1148,11 @@ app.post('/api/snowballs', (req, res) => {
     return res.status(409).json({ error: `Ваш снежок для «${to.name}» уже ждёт своего часа. Новый можно кинуть, когда он прилетит` });
   }
 
-  db.prepare(
+  const createdAt = utcNow();
+  const result = db.prepare(
     'INSERT INTO snowballs (from_fio, to_fio, is_anonymous, created_at) VALUES (?, ?, ?, ?)'
-  ).run(from.name, to.name, payload.anonymous ? 1 : 0, utcNow());
+  ).run(from.name, to.name, payload.anonymous ? 1 : 0, createdAt);
+  console.info(JSON.stringify({ event: 'snowball_thrown', id: result.lastInsertRowid.toString(), ip: req.ip, at: createdAt }));
   res.status(201).json({ ok: true, thrown: 1 });
 });
 
