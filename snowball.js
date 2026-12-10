@@ -394,6 +394,73 @@
       els.incoming.showModal();
     });
   }
+  // Шуточная VIP-кнопка: убегает от курсора/пальца внутри диалога.
+  (() => {
+    const btn = document.getElementById('snowball-vip-btn');
+    const zone = document.getElementById('snowball-vip-zone');
+    const note = document.getElementById('snowball-vip-note');
+    const box = els.incoming?.querySelector('.snow-incoming__content');
+    if (!btn || !zone || !box) return;
+    let tx = 0;
+    let ty = 0;
+    let caught = 0;
+    const RADIUS = 90;
+
+    function dodge(px, py) {
+      const b = btn.getBoundingClientRect();
+      const c = box.getBoundingClientRect();
+      const homeL = b.left - tx;
+      const homeT = b.top - ty;
+      const pad = 8;
+      const minX = c.left + pad - homeL;
+      const maxX = c.right - pad - b.width - homeL;
+      const minY = c.top + pad - homeT;
+      const maxY = c.bottom - pad - b.height - homeT;
+      let best = null;
+      let bestDist = -1;
+      for (let i = 0; i < 14; i++) {
+        const nx = minX + Math.random() * Math.max(0, maxX - minX);
+        const ny = minY + Math.random() * Math.max(0, maxY - minY);
+        const cx = homeL + nx + b.width / 2;
+        const cy = homeT + ny + b.height / 2;
+        const d = Math.hypot(cx - px, cy - py);
+        if (d > bestDist) { bestDist = d; best = [nx, ny]; }
+      }
+      [tx, ty] = best;
+      btn.style.transform = `translate(${tx}px, ${ty}px)`;
+    }
+
+    function onMove(event) {
+      if (!els.incoming.open) return;
+      const b = btn.getBoundingClientRect();
+      const dx = Math.max(b.left - event.clientX, 0, event.clientX - b.right);
+      const dy = Math.max(b.top - event.clientY, 0, event.clientY - b.bottom);
+      if (Math.hypot(dx, dy) < RADIUS) dodge(event.clientX, event.clientY);
+    }
+    els.incoming.addEventListener('pointermove', onMove);
+    els.incoming.addEventListener('pointerdown', onMove);
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.touches[0];
+      dodge(t.clientX, t.clientY);
+    }, { passive: false });
+
+    // Если всё же поймали (клавиатура, быстрый курсор) — шутка раскрывается.
+    btn.addEventListener('click', (e) => {
+      caught += 1;
+      note.hidden = false;
+      note.textContent = caught > 1
+        ? 'Кидайте на крипту, обойдём налоги вместе 🤝'
+        : 'Поймали! Кидайте на крипту, обойдём налоги вместе 😎';
+      dodge(e.clientX || 0, e.clientY || 0);
+    });
+    els.incoming.addEventListener('close', () => {
+      tx = 0; ty = 0;
+      btn.style.transform = '';
+      note.hidden = true;
+      caught = 0;
+    });
+  })();
   els.incomingLater.addEventListener('click', () => els.incoming.close('later'));
   els.incomingShow.addEventListener('click', () => els.incoming.close('show'));
 

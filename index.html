@@ -413,13 +413,19 @@
     </form>
   </dialog>
 
-  <dialog class="modal thanks-dialog snow-dialog" id="snowball-incoming-dialog" aria-labelledby="snowball-incoming-title">
-    <p class="thanks-dialog__kicker">Снежная почта ❄</p>
-    <p class="modal__title" id="snowball-incoming-title">Вам пришли снежки</p>
-    <p class="snow-dialog__hint" id="snowball-incoming-text"></p>
-    <div class="modal__actions">
-      <button type="button" class="btn btn--ghost btn--small" id="snowball-incoming-later">Не сейчас</button>
-      <button type="button" class="btn btn--primary btn--small" id="snowball-incoming-show">Показать</button>
+  <dialog class="modal thanks-dialog snow-dialog snow-incoming" id="snowball-incoming-dialog" aria-labelledby="snowball-incoming-title" aria-describedby="snowball-incoming-text">
+    <div class="snow-incoming__content">
+      <p class="thanks-dialog__kicker">Снежная почта ❄</p>
+      <p class="modal__title" id="snowball-incoming-title">Вам пришли снежки</p>
+      <p class="snow-dialog__hint" id="snowball-incoming-text"></p>
+      <div class="snow-vip" id="snowball-vip-zone">
+        <button type="button" class="snow-vip__btn" id="snowball-vip-btn">👑 VIP-отключение снежков — 100 ₽</button>
+        <p class="snow-vip__note" id="snowball-vip-note" hidden></p>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="snowball-incoming-later">Не сейчас</button>
+        <button type="button" class="btn btn--primary btn--small" id="snowball-incoming-show">Показать</button>
+      </div>
     </div>
   </dialog>
 
