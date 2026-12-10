@@ -394,55 +394,87 @@
       els.incoming.showModal();
     });
   }
-  // Шуточная VIP-кнопка: убегает от курсора/пальца внутри диалога.
+  // Шуточная VIP-кнопка: по всему экрану плавно уходит от курсора/пальца.
   (() => {
     const btn = document.getElementById('snowball-vip-btn');
-    const zone = document.getElementById('snowball-vip-zone');
     const note = document.getElementById('snowball-vip-note');
-    const box = els.incoming?.querySelector('.snow-incoming__content');
-    if (!btn || !zone || !box) return;
-    let tx = 0;
-    let ty = 0;
+    if (!btn || !note) return;
+    const RADIUS = 80; // ближе этого расстояния кнопка отъезжает
+    const MARGIN = 8;
+    let roaming = false;
+    let ox = 0; // сдвиг начала координат fixed (если у диалога есть transform)
+    let oy = 0;
+    let x = 0; // левый верхний угол кнопки в координатах окна
+    let y = 0;
     let caught = 0;
-    const RADIUS = 90;
 
-    function dodge(px, py) {
-      const b = btn.getBoundingClientRect();
-      const c = box.getBoundingClientRect();
-      const homeL = b.left - tx;
-      const homeT = b.top - ty;
-      const pad = 8;
-      const minX = c.left + pad - homeL;
-      const maxX = c.right - pad - b.width - homeL;
-      const minY = c.top + pad - homeT;
-      const maxY = c.bottom - pad - b.height - homeT;
-      let best = null;
+    function size() {
+      const r = btn.getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    }
+    function place(nx, ny) {
+      const { w, h } = size();
+      x = Math.min(Math.max(nx, MARGIN), window.innerWidth - w - MARGIN);
+      y = Math.min(Math.max(ny, MARGIN), window.innerHeight - h - MARGIN);
+      btn.style.transform = `translate(${x - ox}px, ${y - oy}px)`;
+    }
+    function startRoaming() {
+      if (roaming) return;
+      const r = btn.getBoundingClientRect();
+      btn.classList.add('snow-vip__btn--roam');
+      btn.style.transform = 'none';
+      const origin = btn.getBoundingClientRect(); // где реально оказался left:0; top:0
+      ox = origin.left;
+      oy = origin.top;
+      roaming = true;
+      btn.style.transition = 'none';
+      place(r.left, r.top);
+      void btn.offsetWidth;
+      btn.style.transition = '';
+    }
+    function rectDistance(px, py) {
+      const dx = Math.max(x - px, 0, px - (x + size().w));
+      const dy = Math.max(y - py, 0, py - (y + size().h));
+      return Math.hypot(dx, dy);
+    }
+    function teleport(px, py) {
+      const { w, h } = size();
+      let best = [x, y];
       let bestDist = -1;
-      for (let i = 0; i < 14; i++) {
-        const nx = minX + Math.random() * Math.max(0, maxX - minX);
-        const ny = minY + Math.random() * Math.max(0, maxY - minY);
-        const cx = homeL + nx + b.width / 2;
-        const cy = homeT + ny + b.height / 2;
-        const d = Math.hypot(cx - px, cy - py);
+      for (let i = 0; i < 16; i++) {
+        const nx = MARGIN + Math.random() * Math.max(0, window.innerWidth - w - 2 * MARGIN);
+        const ny = MARGIN + Math.random() * Math.max(0, window.innerHeight - h - 2 * MARGIN);
+        const d = Math.hypot(nx + w / 2 - px, ny + h / 2 - py);
         if (d > bestDist) { bestDist = d; best = [nx, ny]; }
       }
-      [tx, ty] = best;
-      btn.style.transform = `translate(${tx}px, ${ty}px)`;
+      place(best[0], best[1]);
+    }
+    function flee(px, py) {
+      if (rectDistance(px, py) >= RADIUS) return;
+      startRoaming();
+      const { w, h } = size();
+      let vx = x + w / 2 - px;
+      let vy = y + h / 2 - py;
+      const len = Math.hypot(vx, vy) || 1;
+      vx /= len;
+      vy /= len;
+      // небольшой шаг ровно настолько, чтобы снова выйти за радиус
+      const step = RADIUS - rectDistance(px, py) + 6;
+      place(x + vx * step, y + vy * step);
+      // загнали в угол или у стены — перепрыгивает в другое место
+      if (rectDistance(px, py) < RADIUS * 0.6) teleport(px, py);
     }
 
-    function onMove(event) {
-      if (!els.incoming.open) return;
-      const b = btn.getBoundingClientRect();
-      const dx = Math.max(b.left - event.clientX, 0, event.clientX - b.right);
-      const dy = Math.max(b.top - event.clientY, 0, event.clientY - b.bottom);
-      if (Math.hypot(dx, dy) < RADIUS) dodge(event.clientX, event.clientY);
+    function onPointer(event) {
+      if (els.incoming.open) flee(event.clientX, event.clientY);
     }
-    els.incoming.addEventListener('pointermove', onMove);
-    els.incoming.addEventListener('pointerdown', onMove);
+    document.addEventListener('pointermove', onPointer);
+    document.addEventListener('pointerdown', onPointer);
     btn.addEventListener('touchstart', (e) => {
       e.preventDefault();
       const t = e.touches[0];
-      dodge(t.clientX, t.clientY);
+      startRoaming();
+      teleport(t.clientX, t.clientY);
     }, { passive: false });
 
     // Если всё же поймали (клавиатура, быстрый курсор) — шутка раскрывается.
@@ -452,10 +484,12 @@
       note.textContent = caught > 1
         ? 'Кидайте на крипту, обойдём налоги вместе 🤝'
         : 'Поймали! Кидайте на крипту, обойдём налоги вместе 😎';
-      dodge(e.clientX || 0, e.clientY || 0);
+      startRoaming();
+      teleport(e.clientX || 0, e.clientY || 0);
     });
     els.incoming.addEventListener('close', () => {
-      tx = 0; ty = 0;
+      roaming = false;
+      btn.classList.remove('snow-vip__btn--roam');
       btn.style.transform = '';
       note.hidden = true;
       caught = 0;
