@@ -394,103 +394,138 @@
       els.incoming.showModal();
     });
   }
-  // Шуточная VIP-кнопка: по всему экрану плавно уходит от курсора/пальца.
+  // Шуточная VIP-кнопка: по всему экрану понемногу отъезжает от курсора.
+  // Бегунок — popover внутри диалога: он в top layer над модальным окном,
+  // не инертен и позиционируется от окна браузера, а не от диалога.
   (() => {
-    const btn = document.getElementById('snowball-vip-btn');
+    const home = document.getElementById('snowball-vip-btn');
+    const runner = document.getElementById('snowball-vip-runner');
     const note = document.getElementById('snowball-vip-note');
-    if (!btn || !note) return;
-    const RADIUS = 80; // ближе этого расстояния кнопка отъезжает
-    const MARGIN = 8;
-    let roaming = false;
-    let ox = 0; // сдвиг начала координат fixed (если у диалога есть transform)
-    let oy = 0;
-    let x = 0; // левый верхний угол кнопки в координатах окна
+    if (!home || !note || !els.incoming) return;
+    const canRun = !!runner && typeof runner.showPopover === 'function';
+    if (runner && !canRun) runner.remove();
+
+    const RADIUS = 70; // ближе этого кнопка отъезжает
+    const GAP = 10; // отступ от краёв окна
+    let running = false;
+    let x = 0;
     let y = 0;
+    let w = 0;
+    let h = 0;
     let caught = 0;
 
-    function size() {
-      const r = btn.getBoundingClientRect();
-      return { w: r.width, h: r.height };
-    }
-    function place(nx, ny) {
-      const { w, h } = size();
-      x = Math.min(Math.max(nx, MARGIN), window.innerWidth - w - MARGIN);
-      y = Math.min(Math.max(ny, MARGIN), window.innerHeight - h - MARGIN);
-      btn.style.transform = `translate(${x - ox}px, ${y - oy}px)`;
-    }
-    function startRoaming() {
-      if (roaming) return;
-      const r = btn.getBoundingClientRect();
-      btn.classList.add('snow-vip__btn--roam');
-      btn.style.transform = 'none';
-      const origin = btn.getBoundingClientRect(); // где реально оказался left:0; top:0
-      ox = origin.left;
-      oy = origin.top;
-      roaming = true;
-      btn.style.transition = 'none';
-      place(r.left, r.top);
-      void btn.offsetWidth;
-      btn.style.transition = '';
-    }
-    function rectDistance(px, py) {
-      const dx = Math.max(x - px, 0, px - (x + size().w));
-      const dy = Math.max(y - py, 0, py - (y + size().h));
+    function clampX(v) { return Math.min(Math.max(v, GAP), Math.max(GAP, window.innerWidth - w - GAP)); }
+    function clampY(v) { return Math.min(Math.max(v, GAP), Math.max(GAP, window.innerHeight - h - GAP)); }
+    function distAt(px, py, bx, by) {
+      const dx = Math.max(bx - px, 0, px - (bx + w));
+      const dy = Math.max(by - py, 0, py - (by + h));
       return Math.hypot(dx, dy);
     }
-    function teleport(px, py) {
-      const { w, h } = size();
-      let best = [x, y];
-      let bestDist = -1;
-      for (let i = 0; i < 16; i++) {
-        const nx = MARGIN + Math.random() * Math.max(0, window.innerWidth - w - 2 * MARGIN);
-        const ny = MARGIN + Math.random() * Math.max(0, window.innerHeight - h - 2 * MARGIN);
-        const d = Math.hypot(nx + w / 2 - px, ny + h / 2 - py);
-        if (d > bestDist) { bestDist = d; best = [nx, ny]; }
-      }
-      place(best[0], best[1]);
+    function moveTo(nx, ny, jump) {
+      x = clampX(nx);
+      y = clampY(ny);
+      runner.classList.toggle('snow-vip__runner--jump', !!jump);
+      runner.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
+
+    function start() {
+      if (running) return;
+      const r = home.getBoundingClientRect();
+      runner.style.transition = 'none';
+      runner.showPopover();
+      const rr = runner.getBoundingClientRect();
+      w = rr.width;
+      h = rr.height;
+      moveTo(r.left, r.top);
+      void runner.offsetWidth; // зафиксировать стартовую точку без анимации
+      runner.style.transition = '';
+      home.classList.add('snow-vip__btn--away');
+      running = true;
+    }
+    function stop() {
+      if (!running) return;
+      running = false;
+      if (runner.matches(':popover-open')) runner.hidePopover();
+      runner.style.transform = '';
+      home.classList.remove('snow-vip__btn--away');
+    }
+
+    // Перескок в дальнюю часть экрана, если зажали в углу.
+    function jumpAway(px, py) {
+      let best = [x, y];
+      let bestD = -1;
+      for (let i = 0; i < 20; i++) {
+        const nx = clampX(GAP + Math.random() * (window.innerWidth - w - 2 * GAP));
+        const ny = clampY(GAP + Math.random() * (window.innerHeight - h - 2 * GAP));
+        const d = distAt(px, py, nx, ny);
+        if (d > bestD) { bestD = d; best = [nx, ny]; }
+      }
+      moveTo(best[0], best[1], true);
+    }
+
     function flee(px, py) {
-      if (rectDistance(px, py) >= RADIUS) return;
-      startRoaming();
-      const { w, h } = size();
+      if (distAt(px, py, x, y) >= RADIUS) return;
       let vx = x + w / 2 - px;
       let vy = y + h / 2 - py;
       const len = Math.hypot(vx, vy) || 1;
       vx /= len;
       vy /= len;
-      // небольшой шаг ровно настолько, чтобы снова выйти за радиус
-      const step = RADIUS - rectDistance(px, py) + 6;
-      place(x + vx * step, y + vy * step);
-      // загнали в угол или у стены — перепрыгивает в другое место
-      if (rectDistance(px, py) < RADIUS * 0.6) teleport(px, py);
+      const step = RADIUS - distAt(px, py, x, y) + 8;
+      // Пробуем прямо от курсора и под углом — так кнопка скользит вдоль стен.
+      let best = null;
+      let bestD = -1;
+      for (const deg of [0, 30, -30, 60, -60, 90, -90, 120, -120]) {
+        const a = (deg * Math.PI) / 180;
+        const dx = vx * Math.cos(a) - vy * Math.sin(a);
+        const dy = vx * Math.sin(a) + vy * Math.cos(a);
+        const nx = clampX(x + dx * step);
+        const ny = clampY(y + dy * step);
+        const d = distAt(px, py, nx, ny);
+        if (d >= RADIUS) { best = [nx, ny]; bestD = d; break; }
+        if (d > bestD) { bestD = d; best = [nx, ny]; }
+      }
+      if (bestD < RADIUS * 0.5) jumpAway(px, py);
+      else moveTo(best[0], best[1]);
     }
 
     function onPointer(event) {
-      if (els.incoming.open) flee(event.clientX, event.clientY);
+      if (!canRun || !els.incoming.open || event.pointerType === 'touch') return;
+      if (!running) {
+        const r = home.getBoundingClientRect();
+        w = r.width;
+        h = r.height;
+        if (distAt(event.clientX, event.clientY, r.left, r.top) >= RADIUS) return;
+        start();
+      }
+      flee(event.clientX, event.clientY);
     }
-    document.addEventListener('pointermove', onPointer);
-    document.addEventListener('pointerdown', onPointer);
-    btn.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      const t = e.touches[0];
-      startRoaming();
-      teleport(t.clientX, t.clientY);
-    }, { passive: false });
+    document.addEventListener('pointermove', onPointer, { passive: true });
 
-    // Если всё же поймали (клавиатура, быстрый курсор) — шутка раскрывается.
-    btn.addEventListener('click', (e) => {
+    // На телефоне наведения нет: от касания кнопка перескакивает.
+    function onTouch(event) {
+      if (!canRun) return;
+      event.preventDefault();
+      const t = event.touches[0];
+      start();
+      jumpAway(t.clientX, t.clientY);
+    }
+    home.addEventListener('touchstart', onTouch, { passive: false });
+    runner?.addEventListener('touchstart', onTouch, { passive: false });
+
+    // Если всё же поймали (клавиатура, резкий рывок мышью) — раскрываем шутку.
+    function onCatch() {
       caught += 1;
       note.hidden = false;
       note.textContent = caught > 1
         ? 'Кидайте на крипту, обойдём налоги вместе 🤝'
         : 'Поймали! Кидайте на крипту, обойдём налоги вместе 😎';
-      startRoaming();
-      teleport(e.clientX || 0, e.clientY || 0);
-    });
+    }
+    home.addEventListener('click', onCatch);
+    runner?.addEventListener('click', onCatch);
+
+    window.addEventListener('resize', () => { if (running) moveTo(x, y); });
     els.incoming.addEventListener('close', () => {
-      roaming = false;
-      btn.classList.remove('snow-vip__btn--roam');
-      btn.style.transform = '';
+      stop();
       note.hidden = true;
       caught = 0;
     });
