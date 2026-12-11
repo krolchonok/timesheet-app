@@ -61,8 +61,13 @@ function checkPasswordHash(storedHash, password) {
 }
 
 // --- date helpers ---
+// Локальная дата сервера: toISOString() давал UTC, и с 00:00 до 03:00 по Москве
+// понедельник недели превращался в воскресенье.
 function isoDate(d) {
-  return d.toISOString().slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 function mondayOf(d) {
@@ -80,11 +85,12 @@ function weekStartFor(day) {
 
 function parseWeekStart(value) {
   if (!value) return weekStartFor();
-  const raw = String(value).trim().slice(0, 10);
-  const parsed = new Date(`${raw}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return weekStartFor();
-  const utcDay = new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
-  return weekStartFor(utcDay);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value).trim());
+  if (!match) return weekStartFor();
+  const [, y, m, d] = match.map(Number);
+  const day = new Date(y, m - 1, d, 12); // полдень — без сдвигов из-за перевода часов
+  if (Number.isNaN(day.getTime()) || day.getMonth() !== m - 1) return weekStartFor();
+  return weekStartFor(day);
 }
 
 function utcNow() {

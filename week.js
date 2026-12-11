@@ -30,14 +30,33 @@ function addWeeks(weekStart, delta) {
   return toIsoDate(date);
 }
 
+// pluralRu(3, ['задача', 'задачи', 'задач']) → 'задачи'
+function pluralRu(n, forms) {
+  const abs = Math.abs(Math.trunc(Number(n) || 0));
+  const mod10 = abs % 10;
+  const mod100 = abs % 100;
+  if (mod10 === 1 && mod100 !== 11) return forms[0];
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
+  return forms[2];
+}
+
+function countRu(n, forms) {
+  return `${n} ${pluralRu(n, forms)}`;
+}
+
+const TASK_FORMS = ['задача', 'задачи', 'задач'];
+const PERSON_FORMS = ['сотрудник', 'сотрудника', 'сотрудников'];
+
+// «7–11 дек 2026», а на стыке месяцев/лет — «29 дек 2025 – 2 янв 2026»
 function formatWeekLabel(weekStart) {
   const mon = parseIsoDate(weekStart);
   const fri = new Date(mon);
   fri.setDate(mon.getDate() + 4);
 
-  const monStr = `${mon.getDate()} ${MONTHS_SHORT[mon.getMonth()]}`;
   const friStr = `${fri.getDate()} ${MONTHS_SHORT[fri.getMonth()]} ${fri.getFullYear()}`;
-  return `${monStr} – ${friStr}`;
+  if (mon.getMonth() === fri.getMonth()) return `${mon.getDate()}–${friStr}`;
+  const monYear = mon.getFullYear() === fri.getFullYear() ? '' : ` ${mon.getFullYear()}`;
+  return `${mon.getDate()} ${MONTHS_SHORT[mon.getMonth()]}${monYear} – ${friStr}`;
 }
 
 function isCurrentWeek(weekStart) {
@@ -86,9 +105,9 @@ function initWeekPicker({ selectEl, labelEl, prevBtn, nextBtn, onChange }) {
     options.forEach((week) => {
       const option = document.createElement('option');
       option.value = week;
-      const suffix = isCurrentWeek(week) ? ' (текущая)' : '';
+      const suffix = isCurrentWeek(week) ? ' · текущая' : '';
       const countItem = availableWeeks.find((w) => w.week_start === week);
-      const countSuffix = countItem ? ` · ${countItem.task_count} задач` : '';
+      const countSuffix = countItem ? ` · ${countRu(countItem.task_count, TASK_FORMS)}` : '';
       option.textContent = `${formatWeekLabel(week)}${suffix}${countSuffix}`;
       if (week === selectedWeek) option.selected = true;
       selectEl.appendChild(option);

@@ -387,7 +387,7 @@
 
   function confirmIncoming(total) {
     return new Promise((resolve) => {
-      els.incomingText.textContent = `Вам пришло ${total} снежков. Показать их сейчас? Если не хотите отвлекаться, нажмите «Не сейчас» — снежки останутся до следующего открытия расписания.`;
+      els.incomingText.textContent = `Вам пришло ${countRu(total, ['снежок', 'снежка', 'снежков'])}. Показать их сейчас? Если не хотите отвлекаться, нажмите «Не сейчас» — снежки останутся до следующего открытия расписания.`;
       const finish = () => resolve(els.incoming.returnValue === 'show');
       els.incoming.addEventListener('close', finish, { once: true });
       els.incoming.returnValue = 'later';
@@ -693,7 +693,7 @@
   // Один раз на устройство, мягкая: пузырь под кнопкой без затемнения экрана.
   const HINT_KEY = 'timesheet-snowball-hint-v1';
   let hintEl = null;
-  let hintTimer = 0;
+  let hintObserver = null;
 
   function placeHint() {
     if (!hintEl) return;
@@ -712,7 +712,9 @@
     if (remember) setFlag(HINT_KEY, true);
     els.open.classList.remove('snow-btn--hint');
     window.removeEventListener('resize', placeHint);
-    window.clearInterval(hintTimer);
+    window.removeEventListener('scroll', placeHint, true);
+    hintObserver?.disconnect();
+    hintObserver = null;
     hintEl?.remove();
     hintEl = null;
   }
@@ -740,7 +742,14 @@
     placeHint();
     window.addEventListener('resize', placeHint);
     // шапка может достраиваться и сдвигаться — держим подсказку под кнопкой
-    hintTimer = window.setInterval(placeHint, 300);
+    window.addEventListener('scroll', placeHint, { capture: true, passive: true });
+    if ('ResizeObserver' in window) {
+      hintObserver = new ResizeObserver(() => placeHint());
+      hintObserver.observe(document.body);
+      // кнопка двигается, когда меняются соседи (подпись недели, индикатор часов)
+      const chrome = els.open.closest('header, .v2-chrome') || els.open.parentElement;
+      if (chrome) [chrome, ...chrome.querySelectorAll('*')].forEach((el) => hintObserver.observe(el));
+    }
     hintEl.querySelector('.snow-hint__ok').addEventListener('click', () => hideHint(true));
     els.open.addEventListener('click', () => hideHint(true), { once: true });
   }

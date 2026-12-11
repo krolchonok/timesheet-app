@@ -234,6 +234,23 @@ function renderTaskRow(row, index, tbodyEl) {
   bindTaskRowReorder(tr, project);
 }
 
+function emptyStateRow(title, hint) {
+  const tr = document.createElement('tr');
+  tr.className = 'task-row--empty';
+  const td = document.createElement('td');
+  td.colSpan = 13;
+  td.className = 'task-row--empty-cell';
+  const strong = document.createElement('span');
+  strong.className = 'task-row--empty-title';
+  strong.textContent = title;
+  const small = document.createElement('span');
+  small.className = 'task-row--empty-hint';
+  small.textContent = `Добавить: ${hint}`;
+  td.append(strong, small);
+  tr.appendChild(td);
+  return tr;
+}
+
 function render() {
   projectBody.replaceChildren();
   tbody.replaceChildren();
@@ -243,18 +260,16 @@ function render() {
 
   const currentProjectRows = projectRows();
   if (currentProjectRows.length === 0) {
-    const tr = document.createElement('tr');
-    tr.className = 'task-row--empty';
-    const td = document.createElement('td');
-    td.colSpan = 13;
-    td.className = 'task-row--empty-cell';
-    td.textContent = 'Проектов пока нет — добавьте кнопкой «+ Задача» (тип «Проектная задача»)';
-    tr.appendChild(td);
-    projectBody.appendChild(tr);
+    projectBody.appendChild(emptyStateRow('Проектных задач на этой неделе нет', '«+ Задача» → «Проектная задача»'));
   } else {
     currentProjectRows.forEach((row, index) => renderTaskRow(row, index, projectBody));
   }
-  customRows().forEach((row, index) => renderTaskRow(row, index, tbody));
+  const currentCustomRows = customRows();
+  if (currentCustomRows.length === 0) {
+    tbody.appendChild(emptyStateRow('Административных задач на этой неделе нет', '«+ Задача» → «Административная задача»'));
+  } else {
+    currentCustomRows.forEach((row, index) => renderTaskRow(row, index, tbody));
+  }
 
   updateTotals();
   updateFillIndicator(progress, fillElements);
@@ -273,7 +288,10 @@ function onCellChange(taskId, input, tr, commit = true) {
     row[field] = clampHours(parseHours(input.value));
     // Переписываем поле только при фиксации (blur/Enter): во время набора
     // это ломало ввод «2.5» и не давало стереть «0».
-    if (commit) input.value = formatHours(row[field]);
+    if (commit) {
+      flagHoursInput(input, input.value);
+      input.value = formatHours(row[field]);
+    }
   } else {
     row[field] = input.value;
   }

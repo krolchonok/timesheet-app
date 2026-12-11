@@ -521,7 +521,7 @@ function renderUserSection(group, query) {
     `задачи ${formatHours(person.report_hours || 0)} ч`,
     `${formatHours(person.total_hours || 0)} / ${person.hours_norm || 40} ч`,
   ];
-  const metaParts = [normParts.join(' · '), `${customTasks.length} задач`, `${formatHours(customHours)} ч`];
+  const metaParts = [normParts.join(' · '), countRu(customTasks.length, TASK_FORMS), `${formatHours(customHours)} ч`];
   if (person.filled === false) metaParts.push('не заполнено');
   section.querySelector('.user-section__meta').textContent = metaParts.join(' · ');
 
@@ -644,8 +644,8 @@ function render() {
 
   const shownPeople = visiblePeopleCount();
   taskCountEl.textContent = query
-    ? `Найдено: ${visibleTasks} задач · ${groups.length} сотрудников`
-    : `${rows.length} задач · показано ${shownPeople} из ${completion?.total || 0}`;
+    ? `Найдено: ${countRu(visibleTasks, TASK_FORMS)} · ${countRu(groups.length, PERSON_FORMS)}`
+    : `${countRu(rows.length, TASK_FORMS)} · показано ${shownPeople} из ${completion?.total || 0}`;
 }
 
 function onCellChange(taskId, input, tr, commit = true) {
@@ -655,7 +655,10 @@ function onCellChange(taskId, input, tr, commit = true) {
   const field = input.dataset.field;
   if (DAYS.includes(field)) {
     row[field] = clampHours(parseHours(input.value));
-    if (commit) input.value = formatHours(row[field]);
+    if (commit) {
+      flagHoursInput(input, input.value);
+      input.value = formatHours(row[field]);
+    }
     tr.querySelector('.row-total').textContent = formatHours(rowTotal(row));
     const section = tr.closest('.user-section');
     if (section) {

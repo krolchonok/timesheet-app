@@ -302,7 +302,7 @@
     meta.textContent = [
       parsed.sheetName ? `Лист: ${parsed.sheetName}` : '',
       parsed.weekHint ? `Неделя в файле: ${parsed.weekHint}` : '',
-      `${tasks.length} задач`,
+      countRu(tasks.length, TASK_FORMS),
     ].filter(Boolean).join(' · ');
 
     hint.textContent = 'Часы попадут в текущую выбранную неделю по дням Пн–Пт';

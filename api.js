@@ -57,7 +57,7 @@ function updateFillIndicator(progress, elements) {
 
   if (label) {
     label.textContent = progress.project_hours != null
-      ? `Проект ${project} · задачи ${report} · ${filled} / ${norm} ч`
+      ? `Проекты ${project} ч · задачи ${report} ч · итого ${filled} из ${norm}`
       : `${filled} / ${norm} ч`;
   }
   if (bar) {
@@ -110,6 +110,36 @@ const MAX_DAY_HOURS = 24;
 function clampHours(n) {
   return Math.min(MAX_DAY_HOURS, Math.max(0, Number(n) || 0));
 }
+
+// Подсвечивает поле часов, если введено не число или больше 24: значение
+// уже поправлено, а человек видит, что именно произошло.
+function flagHoursInput(input, raw) {
+  const text = String(raw ?? '').trim();
+  const num = Number(text.replace(',', '.'));
+  let message = '';
+  if (text && !/^\d*(?:[.,]\d*)?$/.test(text)) message = 'Нужно число часов, например 2.5';
+  else if (Number.isFinite(num) && num > MAX_DAY_HOURS) message = `Не больше ${MAX_DAY_HOURS} ч за день`;
+  window.clearTimeout(input._flagTimer);
+  input.classList.toggle('cell-input--invalid', Boolean(message));
+  if (message) {
+    input.title = message;
+    input._flagTimer = window.setTimeout(() => {
+      input.classList.remove('cell-input--invalid');
+      input.removeAttribute('title');
+    }, 2600);
+  } else {
+    input.removeAttribute('title');
+  }
+}
+
+// Клик по ячейке часов выделяет значение: «0» сразу заменяется набранным числом.
+document.addEventListener('focusin', (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !input.classList.contains('cell-input--hours')) return;
+  window.setTimeout(() => {
+    if (document.activeElement === input) input.select();
+  }, 0);
+});
 
 function rowTotal(row) {
   return DAYS.reduce((sum, day) => sum + parseHours(row[day]), 0);
@@ -176,7 +206,7 @@ function populateTaskTypeSelect(select, adminCategoryName) {
 
   const adminOption = document.createElement('option');
   adminOption.value = adminCategoryName;
-  adminOption.textContent = 'Административная';
+  adminOption.textContent = 'Административная задача';
   select.appendChild(adminOption);
 }
 
@@ -334,7 +364,7 @@ function exportCsv(rows, filenamePrefix = 'tasks', weekStart = '') {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  const suffix = weekStart || new Date().toISOString().slice(0, 10);
+  const suffix = weekStart || getCurrentWeekStart();
   a.download = `${filenamePrefix}-${suffix}.csv`;
   a.click();
   URL.revokeObjectURL(url);
@@ -1003,6 +1033,8 @@ async function persistTaskOrder(orderedIds) {
   window.holidayIntroPending = () => !introSeen() || Boolean(document.getElementById('holiday-intro'));
 
   function boot() {
+    // на странице входа нет стилей праздника — приветствие там выводилось голым текстом
+    if (document.body.classList.contains('auth-page')) return;
     const fx = migrateExistingHoliday();
     applyFx(fx);
     document.getElementById('btn-holiday-settings')?.addEventListener('click', openHolidaySettings);

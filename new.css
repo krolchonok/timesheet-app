@@ -1971,12 +1971,74 @@ body:has(dialog[open]) .snow-btn--hint {
     width: 100%;
     min-width: 0;
   }
+  /* подпись — отдельной строкой, полоса и процент — вместе под ней */
   .app--v2 .v2-chrome__filters .fill-indicator {
     width: 100%;
     min-width: 0;
     flex-wrap: wrap;
+    row-gap: 6px;
   }
-  .app--v2 .fill-indicator__label { white-space: normal; }
-  .app--v2 .fill-indicator__track { min-width: 60px; }
+  .app--v2 .fill-indicator__label { flex: 1 0 100%; white-space: normal; }
+  .app--v2 .fill-indicator__track { flex: 1 1 auto; min-width: 60px; }
+  .app--v2 .fill-indicator__percent { flex: none; }
+  /* кнопки действий — ровной сеткой, а не лесенкой */
+  .app--v2 .v2-chrome__actions { gap: 6px; }
   .app--v2 .v2-summary__row .footer-label { width: 100%; }
+  .app--v2-admin .v2-chrome__filters .toolbar__field { width: 100%; }
+  .app--v2-admin .v2-chrome__filters .toolbar__field input { flex: 1; min-width: 0; width: 100%; }
+}
+
+/* Длинные слова в ячейках переносим по слогам, а не «Администр|ативные» */
+.task-table td,
+textarea.cell-input {
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+/* Неверный ввод часов: значение уже исправлено, коротко показываем почему */
+.cell-input--hours.cell-input--invalid {
+  background: color-mix(in srgb, #e11d48 12%, var(--surface));
+  box-shadow: inset 0 0 0 2px #e11d48;
+  animation: cell-shake 0.32s ease;
+}
+@keyframes cell-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell-input--hours.cell-input--invalid { animation: none; }
+}
+
+/* Пустая таблица: спокойная заглушка с подсказкой, как добавить задачу */
+.task-table td.task-row--empty-cell {
+  padding: 22px 16px;
+  text-align: center;
+  background: var(--surface);
+  white-space: normal;
+}
+.task-row--empty-title,
+.task-row--empty-hint {
+  display: block;
+}
+.task-row--empty-title {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.task-row--empty-hint {
+  margin-top: 4px;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+.app--v2 .task-row--empty:hover td { background: var(--surface); }
+@media (max-width: 640px) {
+  /* таблица шире экрана — держим текст заглушки в видимой части */
+  .task-table td.task-row--empty-cell { text-align: left; }
+  .task-row--empty-title,
+  .task-row--empty-hint {
+    position: sticky;
+    left: 16px;
+    max-width: calc(100vw - 72px);
+  }
 }
