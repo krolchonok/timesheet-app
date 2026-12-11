@@ -43,7 +43,9 @@
   align-items: center;
   gap: 10px;
   flex: 1;
-  min-width: 0;
+  /* не уже самого широкого блока (выбор недели): иначе он наезжал на кнопки,
+     а при нехватке места кнопки должны уходить на следующую строку */
+  min-width: min-content;
 }
 
 .app--v2 .v2-chrome__filters .toolbar__field {
