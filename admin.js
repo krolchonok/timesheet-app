@@ -59,8 +59,21 @@ const ADMIN_MODE_COPY = {
   },
 };
 
-function setAdminMode(mode) {
-  adminMode = mode;
+// Вкладка живёт в адресе (#manage, #logs): F5 и ссылка открывают ту же вкладку
+function modeFromHash() {
+  const mode = window.location.hash.replace(/^#/, '');
+  return Object.prototype.hasOwnProperty.call(ADMIN_MODE_COPY, mode) ? mode : 'view';
+}
+
+function syncModeHash(mode) {
+  const hash = mode === 'view' ? '' : `#${mode}`;
+  if (window.location.hash === hash) return;
+  const url = `${window.location.pathname}${window.location.search}${hash}`;
+  window.history.pushState(null, '', url);
+}
+
+// только вид вкладки, без загрузки данных
+function applyModeChrome(mode) {
   document.querySelectorAll('.admin-tabs__btn').forEach((btn) => {
     btn.classList.toggle('admin-tabs__btn--active', btn.dataset.mode === mode);
   });
@@ -70,9 +83,16 @@ function setAdminMode(mode) {
   toolbarView.classList.toggle('hidden', mode !== 'view');
   usersListToolbar.classList.toggle('hidden', mode !== 'view');
   usersListEl.classList.toggle('hidden', mode !== 'view');
-  emptyHint.classList.toggle('hidden', mode !== 'view' || rows.length > 0 || hiddenPeople.size > 0);
   adminTitle.textContent = ADMIN_MODE_COPY[mode].title;
   adminSubtitle.textContent = ADMIN_MODE_COPY[mode].subtitle;
+}
+
+function setAdminMode(mode) {
+  if (!ADMIN_MODE_COPY[mode]) mode = 'view';
+  adminMode = mode;
+  syncModeHash(mode);
+  applyModeChrome(mode);
+  emptyHint.classList.toggle('hidden', mode !== 'view' || rows.length > 0 || hiddenPeople.size > 0);
   if (mode === 'manage') {
     renderManagePeople();
     api('/api/categories').then((cats) => {
@@ -1040,9 +1060,16 @@ document.querySelectorAll('.admin-tabs__btn').forEach((btn) => {
   });
 });
 
+// «Назад» / «Вперёд» в браузере переключают вкладки
+window.addEventListener('popstate', () => {
+  const mode = modeFromHash();
+  if (mode !== adminMode) setAdminMode(mode);
+});
+
 (async () => {
   initThemeToggle(document.getElementById('theme-toggle'));
   settingAllowProjectTasks.checked = allowProjectTasks;
+  applyModeChrome(modeFromHash()); // после F5 сразу нужная вкладка, пока грузятся данные
 
   const user = await requireAdminAuth();
   if (!user) return;
@@ -1076,5 +1103,5 @@ document.querySelectorAll('.admin-tabs__btn').forEach((btn) => {
   }
 
   await loadData();
-  setAdminMode('view');
+  setAdminMode(modeFromHash());
 })();
