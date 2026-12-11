@@ -299,45 +299,6 @@ body {
   gap: 8px;
 }
 
-.popover__field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
-.popover__field input {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  color: var(--text);
-}
-
-.popover__field input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.popover__field select {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  color: var(--text);
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.popover__field select:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
 /* ── Buttons ── */
 
 .btn {
