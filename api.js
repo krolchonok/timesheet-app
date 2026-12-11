@@ -488,6 +488,69 @@ function initThemeToggle(button) {
   });
 }
 
+// ── Тёмная тема: ☾/☀, независимо от оформления. Пока не выбрана вручную — как в системе ──
+(function () {
+  const SCHEME_KEY = 'timesheet-scheme';
+  const root = document.documentElement;
+  const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  const stored = () => {
+    try {
+      const value = localStorage.getItem(SCHEME_KEY);
+      return value === 'dark' || value === 'light' ? value : null;
+    } catch (_) {
+      return null;
+    }
+  };
+  const isDark = () => root.getAttribute('data-scheme') === 'dark';
+
+  function apply(dark, animate) {
+    if (animate) {
+      root.classList.add('scheme-switching');
+      window.setTimeout(() => root.classList.remove('scheme-switching'), 320);
+    }
+    if (dark) root.setAttribute('data-scheme', 'dark');
+    else root.removeAttribute('data-scheme');
+    render();
+    if (typeof refreshTextareaHeights === 'function') refreshTextareaHeights();
+  }
+
+  const button = document.getElementById('scheme-toggle');
+  function render() {
+    if (!button) return;
+    const dark = isDark();
+    button.textContent = dark ? '☀' : '☾';
+    const label = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(dark));
+  }
+
+  button?.addEventListener('click', () => {
+    const next = !isDark();
+    try {
+      localStorage.setItem(SCHEME_KEY, next ? 'dark' : 'light');
+    } catch (_) {
+      /* ignore */
+    }
+    apply(next, true);
+  });
+
+  // система сменила тему (например, вечером) — следуем, пока пользователь не выбрал сам
+  media?.addEventListener?.('change', (event) => {
+    if (!stored()) apply(event.matches, true);
+  });
+
+  // выбор в соседней вкладке
+  window.addEventListener('storage', (event) => {
+    if (event.key !== SCHEME_KEY) return;
+    const value = stored();
+    apply(value ? value === 'dark' : Boolean(media?.matches), false);
+  });
+
+  render();
+})();
+
 // ── Row drag reorder (pointer-driven) ──
 function fillRowDragAndNum(tr, index) {
   if (!tr) return;

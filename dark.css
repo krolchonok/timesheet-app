@@ -1,0 +1,258 @@
+/* ── Тёмная тема ──
+   Включается атрибутом html[data-scheme="dark"] (кнопка ☾/☀ или настройка системы).
+   Работает поверх любого оформления: обычное / с обводкой / новогоднее. */
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --bg: #0f141b;
+  --surface: #171d26;
+  --surface-elevated: #1d2430;
+  --surface-muted: #1f2631;
+  --border: #2f3946;
+  --border-subtle: #252d38;
+  --text: #e3e8ef;
+  --text-muted: #a3adba;
+  --text-faint: #828c99;
+  --primary: #3f78c9;
+  --primary-hover: #4d86d6;
+  --primary-soft: rgba(90, 143, 219, 0.16);
+  --accent: #2bb3a1;
+  --accent-soft: rgba(43, 179, 161, 0.16);
+  --accent-hover: #3cc6b3;
+  --danger: #f0616f;
+  --danger-soft: rgba(240, 97, 111, 0.14);
+  --total-bg: #1c232d;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 6px 20px rgba(0, 0, 0, 0.45);
+
+  /* праздничные поверхности (меню ёлки, окна «Пожалуйста», итоги года…) */
+  --fest-surface: #182520;
+  --fest-surface-2: #1f3029;
+  --fest-text: #e4eee7;
+  --fest-muted: #a8c0b2;
+  --fest-faint: #8aa496;
+  --fest-border: #6e5a36;
+  --fest-line: #2f463b;
+  --fest-green: #2f8a69;
+  --fest-red: #e07384;
+  --fest-gold: #d8b06a;
+}
+
+/* Новогоднее оформление в темноте: хвойная ночь, латунь, клюква */
+:root[data-scheme="dark"][data-theme="holiday"] {
+  --bg: #0d1813;
+  --surface: #13211b;
+  --surface-elevated: #182a22;
+  --surface-muted: #1a2d25;
+  --border: #2d4a3d;
+  --border-subtle: #213a2f;
+  --text: #e3eee6;
+  --text-muted: #a9c2b3;
+  --text-faint: #87a194;
+  --primary: #2e8e6a;
+  --primary-hover: #36a079;
+  --primary-soft: rgba(63, 170, 128, 0.16);
+  --accent: #d0677a;
+  --accent-hover: #e07c8e;
+  --accent-soft: rgba(208, 103, 122, 0.16);
+  --total-bg: #1a3027;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Общие элементы ── */
+:root[data-scheme="dark"] .btn--secondary:hover,
+:root[data-scheme="dark"] .completion-item:hover { border-color: #46525f; }
+:root[data-scheme="dark"] .task-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+:root[data-scheme="dark"] .week-picker__nav:hover,
+:root[data-scheme="dark"] .btn-copy:hover { border-color: rgba(120, 165, 230, 0.35); }
+:root[data-scheme="dark"] .project-chip { border-color: rgba(120, 165, 230, 0.25); }
+:root[data-scheme="dark"] .problem-modal__status { color: #ff8a80; }
+:root[data-scheme="dark"] .completion-item--missing .completion-item__status { background: var(--surface); }
+:root[data-scheme="dark"] .completion-item__remove:hover { background: rgba(255, 255, 255, 0.08); }
+:root[data-scheme="dark"] .status-badge[data-status="transferred"] { color: #6ee7a0; }
+:root[data-scheme="dark"] .fill-indicator__bar--complete { background: #10b981; }
+:root[data-scheme="dark"] .row-drag-ghost {
+  background: color-mix(in srgb, var(--surface-elevated) 92%, var(--primary));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+:root[data-scheme="dark"] .modal-overlay,
+:root[data-scheme="dark"] .csv-export-dialog::backdrop,
+:root[data-scheme="dark"] .history-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+:root[data-scheme="dark"] .cell-input--hours.cell-input--invalid {
+  background: color-mix(in srgb, #fb7185 16%, var(--surface));
+  box-shadow: inset 0 0 0 2px #fb7185;
+}
+
+/* поля ввода и списки: системные контролы берут тёмные цвета через color-scheme */
+:root[data-scheme="dark"] input,
+:root[data-scheme="dark"] select,
+:root[data-scheme="dark"] textarea {
+  color: var(--text);
+  border-color: var(--border);
+}
+:root[data-scheme="dark"] select option { background: var(--surface-elevated); color: var(--text); }
+:root[data-scheme="dark"] ::placeholder { color: var(--text-faint); }
+
+/* таблица с обводкой */
+:root[data-scheme="dark"] .app--v2 {
+  --v2-grid: #34404e;
+  --v2-grid-strong: #4b5868;
+  --v2-frame: #5a6878;
+}
+:root[data-scheme="dark"][data-theme="holiday"] .app--v2 { --v2-grid-strong: #3f5f50; }
+:root[data-scheme="dark"][data-theme="holiday"] .app--v2 .v2-chrome { border-bottom-color: #7a6036; }
+:root[data-scheme="dark"][data-theme="holiday"] .app--v2 .brand__tag { color: var(--fest-red); }
+
+/* ── Ёлка и её меню ── */
+:root[data-scheme="dark"] .tree-fab {
+  background: var(--fest-surface);
+  border-color: var(--fest-border);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+:root[data-scheme="dark"] .tree-fab:focus-visible { outline-color: var(--fest-gold); }
+:root[data-scheme="dark"] .fun-menu__panel,
+:root[data-scheme="dark"] .fun-menu__panel::after {
+  background: var(--fest-surface);
+  border-color: var(--fest-border);
+}
+:root[data-scheme="dark"] .fun-menu__panel { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
+:root[data-scheme="dark"] .fun-menu__title { color: var(--fest-gold); }
+:root[data-scheme="dark"] .fun-menu__item { color: var(--fest-text); }
+:root[data-scheme="dark"] .fun-menu__item:hover,
+:root[data-scheme="dark"] .fun-menu__item:focus-visible { background: var(--fest-surface-2); }
+:root[data-scheme="dark"] .fun-menu__item:focus-visible { box-shadow: inset 0 0 0 2px var(--fest-green); }
+:root[data-scheme="dark"] .fun-menu__icon { background: #22332c; }
+:root[data-scheme="dark"] .fun-menu__icon--thanks { background: #3a3020; color: #e6b95e; }
+:root[data-scheme="dark"] .fun-menu__icon--snow { background: #1d3140; color: #7fb8de; }
+:root[data-scheme="dark"] .fun-menu__icon--greeting { background: #1e3a2e; }
+:root[data-scheme="dark"] .fun-menu__icon--top { background: #3a3220; }
+:root[data-scheme="dark"] .fun-menu__text small,
+:root[data-scheme="dark"] .fun-menu__item--quiet .fun-menu__icon { color: var(--fest-faint); }
+:root[data-scheme="dark"] .fun-menu__sep { background: var(--fest-line); }
+
+/* ── Праздничные окна ── */
+:root[data-scheme="dark"] .holiday-intro__card,
+:root[data-scheme="dark"] .thanks-tour__bubble,
+:root[data-scheme="dark"] .top-dialog {
+  background: var(--fest-surface);
+  color: var(--fest-text);
+  border-color: var(--fest-border);
+}
+:root[data-scheme="dark"] .thanks-tour__bubble { border-top-color: #e0243a; }
+:root[data-scheme="dark"] .holiday-intro__kicker,
+:root[data-scheme="dark"] .thanks-dialog__kicker,
+:root[data-scheme="dark"] .thanks-dialog .form-error { color: var(--fest-red); }
+:root[data-scheme="dark"] .holiday-intro__text,
+:root[data-scheme="dark"] .top-note,
+:root[data-scheme="dark"] .top-legend,
+:root[data-scheme="dark"] .thanks-chip { color: var(--fest-muted); }
+:root[data-scheme="dark"] .holiday-intro__dismiss,
+:root[data-scheme="dark"] .thanks-counter,
+:root[data-scheme="dark"] .thanks-anon small,
+:root[data-scheme="dark"] .top-empty,
+:root[data-scheme="dark"] .top-foot,
+:root[data-scheme="dark"] .snow-dialog__hint,
+:root[data-scheme="dark"] .snowfx-toast__body small { color: var(--fest-faint); }
+:root[data-scheme="dark"] .holiday-intro__dot { background: var(--fest-line); }
+:root[data-scheme="dark"] .holiday-intro__dot.is-active { background: var(--fest-green); }
+
+:root[data-scheme="dark"] .greeting-dialog::backdrop,
+:root[data-scheme="dark"] .top-dialog::backdrop { background: rgba(0, 0, 0, 0.62); }
+:root[data-scheme="dark"] .thanks-dialog form { border-top-color: var(--fest-red); }
+:root[data-scheme="dark"] .thanks-dialog .modal__title { color: var(--fest-text); }
+:root[data-scheme="dark"] .thanks-dialog {
+  background: var(--fest-surface);
+  color: var(--fest-text);
+  border-color: var(--fest-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+:root[data-scheme="dark"] .thanks-dialog .modal__field select,
+:root[data-scheme="dark"] .thanks-dialog .modal__field input[type="text"],
+:root[data-scheme="dark"] .thanks-dialog .modal__field textarea {
+  background: var(--fest-surface-2);
+  border-color: var(--fest-line);
+  color: var(--fest-text);
+}
+:root[data-scheme="dark"] .thanks-dialog .modal__field textarea:focus {
+  border-color: var(--fest-green);
+  box-shadow: 0 0 0 3px rgba(63, 170, 128, 0.22);
+}
+:root[data-scheme="dark"] .thanks-chip { border-color: var(--fest-border); }
+:root[data-scheme="dark"] .thanks-chip:hover { background: rgba(216, 176, 106, 0.14); }
+:root[data-scheme="dark"] .thanks-chip:focus-visible { outline-color: var(--fest-green); }
+
+/* открытка с поздравлением и так тёмно-зелёная — чуть глубже */
+:root[data-scheme="dark"] .greeting-dialog { background: #173a2e; }
+
+/* итоги года */
+:root[data-scheme="dark"] .top-dialog__inner { border-top-color: var(--fest-green); }
+:root[data-scheme="dark"] .top-tabs,
+:root[data-scheme="dark"] .top-track { background: var(--fest-surface-2); }
+:root[data-scheme="dark"] .top-tabs__btn { color: var(--fest-muted); }
+:root[data-scheme="dark"] .top-tabs__btn--active { background: var(--fest-green); color: #fff; }
+:root[data-scheme="dark"] .top-dot--project,
+:root[data-scheme="dark"] .top-seg--project { background: #3fae84; }
+:root[data-scheme="dark"] .top-dot--other,
+:root[data-scheme="dark"] .top-seg--other { background: #5f7d6f; }
+
+/* снежки */
+:root[data-scheme="dark"] .snow-dialog__status { color: #7fb8de; }
+:root[data-scheme="dark"] .snow-dialog__prefs { border-top-color: var(--fest-line); }
+:root[data-scheme="dark"] .snow-incoming__content { border-top-color: var(--fest-red); }
+:root[data-scheme="dark"] .snow-vip__note { color: #c9b48a; }
+:root[data-scheme="dark"] .snowfx__card,
+:root[data-scheme="dark"] .snowfx__tag,
+:root[data-scheme="dark"] .snowfx-toast {
+  background: rgba(24, 37, 32, 0.96);
+  color: var(--fest-text);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
+}
+:root[data-scheme="dark"] .snowfx-toast { border-color: #35505f; }
+:root[data-scheme="dark"] .snowfx-toast__off {
+  background: var(--fest-surface-2);
+  border-color: var(--fest-line);
+  color: var(--fest-muted);
+}
+:root[data-scheme="dark"] .snowfx-toast__off:hover { background: #26392f; }
+
+/* ── Кнопка ☾/☀ ── */
+.scheme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+.scheme-toggle:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+.scheme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* на странице входа — в углу экрана */
+.scheme-toggle--corner {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+}
+
+/* плавное переключение, но не при загрузке страницы */
+html.scheme-switching,
+html.scheme-switching * {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
+}
