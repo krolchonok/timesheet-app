@@ -1320,7 +1320,7 @@ app.get('/api/top', (req, res) => {
 
 // static assets: explicit allowlist only — never blanket-serve BASE_DIR
 // (that would also expose .env, data/timesheet.db, server.js, node_modules, etc.)
-const STATIC_FILES = ['styles.css', 'new.css', 'app.js', 'admin.js', 'login.js', 'api.js', 'week.js', 'table-resize.js', 'tour.js', 'new.js', 'schedule-import.js', 'feedback.js', 'snowball.js', 'holiday-garland.svg', 'holiday-tree.svg'];
+const STATIC_FILES = ['styles.css', 'new.css', 'app.js', 'admin.js', 'login.js', 'api.js', 'history.js', 'week.js', 'table-resize.js', 'tour.js', 'new.js', 'schedule-import.js', 'feedback.js', 'snowball.js', 'holiday-garland.svg', 'holiday-tree.svg'];
 for (const file of STATIC_FILES) {
   app.get(`/${file}`, (req, res) => res.sendFile(path.join(BASE_DIR, file)));
 }

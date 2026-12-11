@@ -1881,3 +1881,58 @@ body:has(dialog[open]) .snow-btn--hint {
 @media (prefers-reduced-motion: reduce) {
   .snow-btn--hint { animation: none; }
 }
+
+/* ── Локальная история изменений ── */
+.history-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-width: 560px;
+  box-sizing: border-box;
+  color: var(--text);
+}
+.history-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.history-dialog__hint {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.history-dialog__all { margin-bottom: 10px; }
+.history-dialog__status {
+  min-height: 1.2em;
+  margin: 8px 0 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(50vh, 380px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.history-list__item,
+.history-list__empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+}
+.history-list__item:last-child,
+.history-list__empty:last-child { border-bottom: 0; }
+.history-list__empty { color: var(--text-muted); }
+.history-list__item--undo { background: var(--danger-soft); }
+.history-list__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.history-list__text strong { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+.history-list__text span { overflow-wrap: anywhere; }
+.history-list__text small { color: var(--text-faint); }
+.history-list__item .btn { flex: none; }

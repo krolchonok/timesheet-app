@@ -135,6 +135,8 @@
           </div>
         </div>
 
+        <button type="button" class="btn btn--ghost btn--small" id="btn-history" title="Отменить свои изменения">↶ История</button>
+
         <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Итоги года</button>
 
         <button type="button" class="btn btn--ghost btn--small thanks-btn" id="btn-thanks">
@@ -263,6 +265,21 @@
 
     <p class="empty-hint" id="empty-hint">Выберите ФИО, чтобы открыть таблицу задач</p>
   </div>
+
+  <dialog class="modal history-dialog" id="history-dialog" aria-labelledby="history-title">
+    <p class="modal__title" id="history-title">История моих изменений</p>
+    <p class="history-dialog__hint">Хранится только в этом браузере. Нажмите «Откатить» у нужной записи — она и все более новые (выше) будут отменены, а таблица вернётся к состоянию до выбранного времени.</p>
+    <label class="settings-check history-dialog__all">
+      <input type="checkbox" id="history-all">
+      <span>Показать все недели и всех сотрудников</span>
+    </label>
+    <ul class="history-list" id="history-list"></ul>
+    <p class="history-dialog__status" id="history-status" role="status"></p>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--secondary btn--small" id="history-undo-last">↶ Отменить последнее</button>
+      <button type="button" class="btn btn--ghost btn--small" id="history-close">Закрыть</button>
+    </div>
+  </dialog>
 
   <dialog class="modal csv-export-dialog" id="csv-export-dialog" aria-labelledby="csv-export-title">
     <form>
@@ -494,6 +511,7 @@
 
   <script src="week.js"></script>
   <script src="api.js"></script>
+  <script src="history.js"></script>
   <script src="/vendor/xlsx.full.min.js"></script>
   <script src="table-resize.js"></script>
   <script src="schedule-import.js"></script>
