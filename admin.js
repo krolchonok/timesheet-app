@@ -104,9 +104,9 @@ function setAdminMode(mode) {
       renderTaskNameTemplateList(taskNameTemplates);
     });
     loadProblemReports();
-    loadThanks();
   } else if (mode === 'logs') {
     loadApiLogs();
+    loadThanks();
   } else {
     renderCompletion();
     render();
@@ -856,7 +856,10 @@ async function loadApiLogs(more = false) {
 }
 
 document.getElementById('logs-category').addEventListener('change', () => loadApiLogs());
-document.getElementById('logs-refresh').addEventListener('click', () => loadApiLogs());
+document.getElementById('logs-refresh').addEventListener('click', () => {
+  loadApiLogs();
+  loadThanks();
+});
 document.getElementById('logs-more').addEventListener('click', () => loadApiLogs(true));
 
 async function loadThanks() {
