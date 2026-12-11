@@ -526,14 +526,19 @@ function initThemeToggle(button) {
     button.setAttribute('aria-pressed', String(dark));
   }
 
-  button?.addEventListener('click', () => {
-    const next = !isDark();
+  function choose(dark) {
     try {
-      localStorage.setItem(SCHEME_KEY, next ? 'dark' : 'light');
+      localStorage.setItem(SCHEME_KEY, dark ? 'dark' : 'light');
     } catch (_) {
       /* ignore */
     }
-    apply(next, true);
+    apply(dark, true);
+  }
+
+  button?.addEventListener('click', () => {
+    choose(!isDark());
+    hideOffer();
+    rememberOffer({ auto: false }); // выбрал сам — утром не предлагаем вернуть
   });
 
   // система сменила тему (например, вечером) — следуем, пока пользователь не выбрал сам
@@ -547,6 +552,116 @@ function initThemeToggle(button) {
     const value = stored();
     apply(value ? value === 'dark' : Boolean(media?.matches), false);
   });
+
+  // ── Предложение по времени суток ──
+  // Вечером (18:00–6:00) в светлой теме — «Включить тёмную?». Если включили по предложению,
+  // утром предложим вернуть светлую. Один раз за вечер/утро; «Не предлагать» — навсегда.
+  const OFFER_KEY = 'timesheet-scheme-offer';
+  const EVENING_FROM = 18;
+  const MORNING_FROM = 6;
+  let offerEl = null;
+
+  const readOffer = () => {
+    try {
+      return JSON.parse(localStorage.getItem(OFFER_KEY) || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  };
+  function rememberOffer(patch) {
+    try {
+      localStorage.setItem(OFFER_KEY, JSON.stringify({ ...readOffer(), ...patch }));
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // ночь после полуночи относится к вчерашнему вечеру
+  function period(now = new Date()) {
+    const h = now.getHours();
+    if (h >= EVENING_FROM) return { kind: 'evening', key: `e:${dayKey(now)}` };
+    if (h < MORNING_FROM) {
+      const prev = new Date(now);
+      prev.setDate(prev.getDate() - 1);
+      return { kind: 'evening', key: `e:${dayKey(prev)}` };
+    }
+    return { kind: 'morning', key: `m:${dayKey(now)}` };
+  }
+
+  function hideOffer() {
+    if (!offerEl) return;
+    const el = offerEl;
+    offerEl = null;
+    el.classList.add('scheme-offer--out');
+    window.setTimeout(() => el.remove(), 220);
+  }
+
+  function showOffer(kind, key) {
+    const evening = kind === 'evening';
+    const el = document.createElement('div');
+    el.className = 'scheme-offer';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-live', 'polite');
+    el.setAttribute('aria-label', evening ? 'Предложение включить тёмную тему' : 'Предложение вернуть светлую тему');
+    el.innerHTML = `
+      <span class="scheme-offer__icon" aria-hidden="true">${evening ? '☾' : '☀'}</span>
+      <div class="scheme-offer__body">
+        <p class="scheme-offer__title"></p>
+        <p class="scheme-offer__text"></p>
+        <div class="scheme-offer__actions">
+          <button type="button" class="btn btn--primary btn--small" data-act="yes"></button>
+          <button type="button" class="btn btn--ghost btn--small" data-act="later">Не сейчас</button>
+          <button type="button" class="scheme-offer__never" data-act="never">Не предлагать</button>
+        </div>
+      </div>`;
+    el.querySelector('.scheme-offer__title').textContent = evening ? 'Уже вечер' : 'Доброе утро';
+    el.querySelector('.scheme-offer__text').textContent = evening
+      ? 'Включить тёмную тему? Глазам будет спокойнее.'
+      : 'Вечером включали тёмную тему. Вернуть светлую?';
+    el.querySelector('[data-act="yes"]').textContent = evening ? 'Включить тёмную' : 'Вернуть светлую';
+    el.addEventListener('click', (event) => {
+      const act = event.target.closest('[data-act]')?.dataset.act;
+      if (!act) return;
+      if (act === 'yes') {
+        choose(evening);
+        rememberOffer({ shown: key, auto: evening });
+      } else if (act === 'never') {
+        rememberOffer({ shown: key, never: true, auto: false });
+      } else {
+        rememberOffer({ shown: key });
+      }
+      hideOffer();
+    });
+    el.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        rememberOffer({ shown: key });
+        hideOffer();
+      }
+    });
+    document.body.appendChild(el);
+    offerEl = el;
+  }
+
+  // не перебиваем открытые окна и новогоднее знакомство
+  const busy = () => Boolean(document.querySelector('dialog[open], .modal-overlay:not(.hidden), #holiday-intro, .thanks-tour, .tour-overlay'));
+
+  function checkOffer() {
+    if (offerEl || !button || document.body.classList.contains('auth-page')) return;
+    const state = readOffer();
+    if (state.never) return;
+    const { kind, key } = period();
+    if (state.shown === key) return;
+    if (kind === 'evening' && isDark()) return;
+    if (kind === 'morning' && (!isDark() || !state.auto)) return;
+    if (busy()) return;
+    showOffer(kind, key);
+  }
+
+  window.setTimeout(checkOffer, 2500);
+  window.setInterval(checkOffer, 60 * 1000); // страница открыта весь день — поймаем 18:00
+  window.timesheetSchemeOffer = { check: checkOffer, period };
 
   render();
 })();

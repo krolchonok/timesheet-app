@@ -256,3 +256,81 @@ html.scheme-switching,
 html.scheme-switching * {
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
 }
+
+/* ── Предложение тёмной темы вечером (и светлой утром) ── */
+.scheme-offer {
+  position: fixed;
+  left: 16px;
+  bottom: 20px;
+  z-index: 70;
+  display: flex;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 16px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  animation: scheme-offer-in 0.28s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+.scheme-offer--out {
+  animation: scheme-offer-out 0.2s ease both;
+}
+@keyframes scheme-offer-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes scheme-offer-out {
+  to { opacity: 0; transform: translateY(8px); }
+}
+.scheme-offer__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #1c2433;
+  color: #f3d58a;
+  font-size: 1.1rem;
+}
+:root[data-scheme="dark"] .scheme-offer__icon {
+  background: #3a3220;
+  color: #ffd36b;
+}
+.scheme-offer__body { min-width: 0; }
+.scheme-offer__title {
+  margin: 0 0 2px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.scheme-offer__text {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.scheme-offer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.scheme-offer__never {
+  margin-left: auto;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.scheme-offer__never:hover { color: var(--text-muted); text-decoration: underline; }
+.scheme-offer__never:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 640px) {
+  .scheme-offer { left: 12px; bottom: 96px; width: calc(100vw - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scheme-offer, .scheme-offer--out { animation: none; }
+}
