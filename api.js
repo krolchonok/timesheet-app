@@ -193,23 +193,6 @@ function populateCategorySelect(select, categories, selectedValue = '') {
   });
 }
 
-const PROJECT_TYPE_VALUE = '__project__';
-
-function populateTaskTypeSelect(select, adminCategoryName) {
-  if (!select) return;
-  select.replaceChildren();
-
-  const projectOption = document.createElement('option');
-  projectOption.value = PROJECT_TYPE_VALUE;
-  projectOption.textContent = 'Проектная задача';
-  select.appendChild(projectOption);
-
-  const adminOption = document.createElement('option');
-  adminOption.value = adminCategoryName;
-  adminOption.textContent = 'Административная задача';
-  select.appendChild(adminOption);
-}
-
 function populateStatusSelect(select, selectedValue = 'new') {
   if (!select) return;
   select.replaceChildren();

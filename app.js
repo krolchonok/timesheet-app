@@ -10,12 +10,11 @@ const personHint = document.getElementById('person-hint');
 const grandTotalEl = document.getElementById('grand-total');
 const userBadge = document.getElementById('user-badge');
 const btnAdd = document.getElementById('btn-add');
+const btnAddProject = document.getElementById('btn-add-project');
 const btnExport = document.getElementById('btn-export');
 const btnAddDowntime = document.getElementById('btn-add-downtime');
 const btnVacation = document.getElementById('btn-vacation');
 const vacationPopover = document.getElementById('vacation-popover');
-const taskPopover = document.getElementById('task-popover');
-const taskTypeSelect = document.getElementById('task-type-select');
 
 const ADMIN_TASK_CATEGORY = 'Административные задачи';
 const VACATION_CATEGORY = 'Отпуск';
@@ -76,6 +75,7 @@ function updatePersonUi() {
   const hasPerson = Boolean(selected);
 
   btnAdd.disabled = !hasPerson;
+  if (btnAddProject) btnAddProject.disabled = !hasPerson;
   btnExport.disabled = !hasPerson;
   if (btnAddDowntime) btnAddDowntime.disabled = !hasPerson;
   if (btnVacation) btnVacation.disabled = !hasPerson;
@@ -83,7 +83,6 @@ function updatePersonUi() {
   if (btnImportSchedule) btnImportSchedule.disabled = !hasPerson;
   if (!hasPerson) {
     vacationPopover?.classList.add('hidden');
-    taskPopover?.classList.add('hidden');
   }
   tasksLayout.classList.toggle('hidden', !hasPerson);
   fillIndicator.classList.toggle('hidden', !hasPerson);
@@ -234,7 +233,7 @@ function renderTaskRow(row, index, tbodyEl) {
   bindTaskRowReorder(tr, project);
 }
 
-function emptyStateRow(title, hint) {
+function emptyStateRow(title, addLabel, onAdd) {
   const tr = document.createElement('tr');
   tr.className = 'task-row--empty';
   const td = document.createElement('td');
@@ -243,10 +242,12 @@ function emptyStateRow(title, hint) {
   const strong = document.createElement('span');
   strong.className = 'task-row--empty-title';
   strong.textContent = title;
-  const small = document.createElement('span');
-  small.className = 'task-row--empty-hint';
-  small.textContent = `Добавить: ${hint}`;
-  td.append(strong, small);
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'btn btn--secondary btn--small task-row--empty-add';
+  add.textContent = addLabel;
+  add.addEventListener('click', onAdd);
+  td.append(strong, add);
   tr.appendChild(td);
   return tr;
 }
@@ -260,13 +261,13 @@ function render() {
 
   const currentProjectRows = projectRows();
   if (currentProjectRows.length === 0) {
-    projectBody.appendChild(emptyStateRow('Проектных задач на этой неделе нет', '«+ Задача» → «Проектная задача»'));
+    projectBody.appendChild(emptyStateRow('Проектных задач на этой неделе нет', '+ Добавить проектную задачу', () => btnAddProject?.click()));
   } else {
     currentProjectRows.forEach((row, index) => renderTaskRow(row, index, projectBody));
   }
   const currentCustomRows = customRows();
   if (currentCustomRows.length === 0) {
-    tbody.appendChild(emptyStateRow('Административных задач на этой неделе нет', '«+ Задача» → «Административная задача»'));
+    tbody.appendChild(emptyStateRow('Административных задач на этой неделе нет', '+ Добавить административную задачу', () => btnAdd?.click()));
   } else {
     currentCustomRows.forEach((row, index) => renderTaskRow(row, index, tbody));
   }
@@ -416,7 +417,6 @@ async function loadPeople() {
     personSelect.appendChild(option);
   });
 
-  populateTaskTypeSelect(taskTypeSelect, ADMIN_TASK_CATEGORY);
 }
 
 personSelect.addEventListener('change', async () => {
@@ -458,35 +458,12 @@ document.getElementById('btn-vacation-apply')?.addEventListener('click', async (
   closeVacationPopover();
 });
 
-function closeTaskPopover() {
-  taskPopover?.classList.add('hidden');
-}
-
-document.getElementById('btn-add')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  taskPopover?.classList.toggle('hidden');
-});
-
-taskPopover?.addEventListener('click', (e) => e.stopPropagation());
-
-document.getElementById('btn-task-cancel')?.addEventListener('click', closeTaskPopover);
-
-async function submitTaskPopover() {
-  const type = taskTypeSelect?.value || '';
-  const isProject = type === PROJECT_TYPE_VALUE;
-
-  const overrides = isProject
-    ? { task: '', category: '', is_project: true }
-    : { task: '', category: type };
-  await addQuickTask(overrides, true);
-  closeTaskPopover();
-}
-
-document.getElementById('btn-task-apply')?.addEventListener('click', submitTaskPopover);
+// Две кнопки вместо выбора типа: каждая сразу добавляет строку в свою таблицу
+btnAdd?.addEventListener('click', () => addQuickTask({ task: '', category: ADMIN_TASK_CATEGORY }, true));
+btnAddProject?.addEventListener('click', () => addQuickTask({ task: '', category: '', is_project: true }, true));
 
 document.addEventListener('click', () => {
   vacationPopover?.classList.add('hidden');
-  taskPopover?.classList.add('hidden');
 });
 
 async function importScheduleFile(file) {

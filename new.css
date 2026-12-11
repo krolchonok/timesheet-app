@@ -1939,8 +1939,7 @@ textarea.cell-input {
   background: var(--surface);
   white-space: normal;
 }
-.task-row--empty-title,
-.task-row--empty-hint {
+.task-row--empty-title {
   display: block;
 }
 .task-row--empty-title {
@@ -1948,17 +1947,15 @@ textarea.cell-input {
   font-size: 0.9rem;
   font-weight: 600;
 }
-.task-row--empty-hint {
-  margin-top: 4px;
-  color: var(--text-faint);
-  font-size: 0.8rem;
+.task-row--empty-add {
+  margin-top: 10px;
 }
 .app--v2 .task-row--empty:hover td { background: var(--surface); }
 @media (max-width: 640px) {
   /* таблица шире экрана — держим текст заглушки в видимой части */
   .task-table td.task-row--empty-cell { text-align: left; }
   .task-row--empty-title,
-  .task-row--empty-hint {
+  .task-row--empty-add {
     position: sticky;
     left: 16px;
     max-width: calc(100vw - 72px);
@@ -2119,3 +2116,22 @@ body:has(dialog[open]) .fun-menu { z-index: 1; }
 
 /* запас снизу: последние строки и кнопки можно докрутить из-под ёлки */
 body:has(.fun-menu) .app--v2 { padding-bottom: 100px; }
+
+/* «+ Административная» / «+ Проектная» — две кнопки одной группой */
+.add-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+}
+.add-group .btn {
+  white-space: nowrap;
+}
+.add-group .btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.add-group .btn + .btn {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35);
+}
