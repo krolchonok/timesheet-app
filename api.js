@@ -1203,8 +1203,30 @@ async function persistTaskOrder(orderedIds) {
   const items = () => [...panel.querySelectorAll('.fun-menu__item:not([disabled])')];
   const isOpen = () => !panel.classList.contains('hidden');
 
+  // меню раскрывается в сторону свободного места: ёлку можно утащить в любой угол
+  function orientPanel() {
+    const rect = fab.getBoundingClientRect();
+    const root = document.documentElement;
+    panel.style.maxHeight = '';
+    wrap.classList.remove('fun-menu--tight');
+    const need = panel.offsetHeight + 16;
+    const above = rect.top;
+    const below = root.clientHeight - rect.bottom;
+    // вниз — если сверху не помещается, а снизу места больше
+    const down = above < need && below > above;
+    wrap.classList.toggle('fun-menu--below', down);
+    const space = (down ? below : above) - 20;
+    if (need > space + 4) {
+      // не влезает ни туда, ни туда — меню с прокруткой
+      wrap.classList.add('fun-menu--tight');
+      panel.style.maxHeight = `${Math.max(160, space)}px`;
+    }
+    wrap.classList.toggle('fun-menu--start', rect.left + rect.width / 2 < root.clientWidth / 2);
+  }
+
   function open(focusFirst) {
     panel.classList.remove('hidden');
+    orientPanel();
     wrap.classList.add('fun-menu--open');
     fab.setAttribute('aria-expanded', 'true');
     if (focusFirst) items()[0]?.focus();
@@ -1220,8 +1242,114 @@ async function persistTaskOrder(orderedIds) {
 
   window.funMenu = { open, close };
 
+  // ── Перетаскивание ёлки ──
+  // Позиция хранится долями свободного места: на другом экране ёлка окажется в том же углу.
+  const POS_KEY = 'timesheet-tree-pos';
+  const MARGIN = 8;
+  const DRAG_THRESHOLD = 5;
+  let drag = null;
+  let suppressClick = false;
+
+  function readPos() {
+    try {
+      const pos = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      return pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function freeSpace() {
+    return {
+      // clientWidth — без полосы прокрутки, иначе ёлка заезжает под неё
+      w: Math.max(0, document.documentElement.clientWidth - wrap.offsetWidth - MARGIN * 2),
+      h: Math.max(0, document.documentElement.clientHeight - wrap.offsetHeight - MARGIN * 2),
+    };
+  }
+
+  function placeAt(left, top) {
+    const free = freeSpace();
+    const x = Math.min(Math.max(left - MARGIN, 0), free.w);
+    const y = Math.min(Math.max(top - MARGIN, 0), free.h);
+    wrap.style.left = `${x + MARGIN}px`;
+    wrap.style.top = `${y + MARGIN}px`;
+    wrap.style.right = 'auto';
+    wrap.style.bottom = 'auto';
+    return { x: free.w ? x / free.w : 1, y: free.h ? y / free.h : 1 };
+  }
+
+  function applySavedPos() {
+    const pos = readPos();
+    resetItem.hidden = !pos;
+    if (!pos) {
+      wrap.style.left = wrap.style.top = wrap.style.right = wrap.style.bottom = '';
+      return;
+    }
+    const free = freeSpace();
+    placeAt(MARGIN + pos.x * free.w, MARGIN + pos.y * free.h);
+  }
+
+  // пункт «Вернуть ёлку на место» — виден, только если её двигали
+  const resetItem = document.createElement('button');
+  resetItem.type = 'button';
+  resetItem.className = 'fun-menu__item fun-menu__item--quiet';
+  resetItem.setAttribute('role', 'menuitem');
+  resetItem.innerHTML = '<span class="fun-menu__icon" aria-hidden="true">↘</span>'
+    + '<span class="fun-menu__text"><b>Вернуть ёлку на место</b><small>В правый нижний угол</small></span>';
+  resetItem.addEventListener('click', () => {
+    try { localStorage.removeItem(POS_KEY); } catch (_) { /* ignore */ }
+    applySavedPos();
+  });
+  panel.appendChild(resetItem);
+
+  fab.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const rect = wrap.getBoundingClientRect();
+    drag = { id: event.pointerId, sx: event.clientX, sy: event.clientY, dx: event.clientX - rect.left, dy: event.clientY - rect.top, moved: false };
+  });
+
+  // слушаем всё окно: быстрый рывок мышью уводит курсор с ёлки раньше, чем она сдвинется
+  window.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.sx, event.clientY - drag.sy) < DRAG_THRESHOLD) return;
+      drag.moved = true;
+      wrap.classList.add('fun-menu--dragging');
+      close(false);
+    }
+    event.preventDefault();
+    placeAt(event.clientX - drag.dx, event.clientY - drag.dy);
+  });
+
+  function endDrag(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (drag.moved) {
+      const rect = wrap.getBoundingClientRect();
+      const pos = placeAt(rect.left, rect.top);
+      try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch (_) { /* ignore */ }
+      resetItem.hidden = false;
+      wrap.classList.remove('fun-menu--dragging');
+      suppressClick = true; // это было перетаскивание, а не клик
+      window.setTimeout(() => { suppressClick = false; }, 0);
+    }
+    drag = null;
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  fab.addEventListener('dragstart', (event) => event.preventDefault());
+
+  window.addEventListener('resize', () => {
+    applySavedPos();
+    if (isOpen()) orientPanel();
+  });
+  applySavedPos();
+
   fab.addEventListener('click', (event) => {
     event.stopPropagation();
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
     if (isOpen()) close(false);
     else open(event.detail === 0); // с клавиатуры — сразу фокус на первый пункт
   });

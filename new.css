@@ -2135,3 +2135,43 @@ body:has(.fun-menu) .app--v2 { padding-bottom: 100px; }
   border-bottom-left-radius: 0;
   box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35);
 }
+
+/* Ёлку можно перетащить; меню раскрывается в сторону свободного места */
+.fun-menu .tree-fab {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.fun-menu--dragging .tree-fab {
+  cursor: grabbing;
+  animation: none;
+  transform: scale(1.1);
+  transition: none;
+  box-shadow: 0 16px 34px rgba(25, 56, 47, 0.4);
+}
+.fun-menu--dragging { transition: none; }
+.fun-menu--below .fun-menu__panel {
+  top: calc(100% + 12px);
+  bottom: auto;
+  transform-origin: calc(100% - 31px) 0;
+}
+.fun-menu--below .fun-menu__panel::after {
+  top: -7px;
+  bottom: auto;
+  transform: rotate(-135deg);
+}
+.fun-menu--start .fun-menu__panel {
+  right: auto;
+  left: 0;
+}
+.fun-menu--start .fun-menu__panel::after {
+  right: auto;
+  left: 24px;
+}
+@media (max-width: 640px) {
+  .fun-menu--start .fun-menu__panel::after { left: 19px; }
+}
+.fun-menu__item[hidden] { display: none; }
+.fun-menu--tight .fun-menu__panel { overflow-y: auto; overscroll-behavior: contain; }
+.fun-menu--tight .fun-menu__panel::after { display: none; }
