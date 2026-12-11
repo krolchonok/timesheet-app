@@ -719,9 +719,12 @@
 
   async function showHint() {
     if (getFlag(HINT_KEY)) return;
-    // не перебиваем приветствие, тур и диалоги
-    for (let i = 0; i < 120; i += 1) {
-      if (!document.getElementById('holiday-intro') && !document.querySelector('.thanks-tour, dialog[open]')) break;
+    // не перебиваем приветствие (оно появляется с задержкой), тур и диалоги
+    const introPending = () => (typeof window.holidayIntroPending === 'function'
+      ? window.holidayIntroPending()
+      : Boolean(document.getElementById('holiday-intro')));
+    const thanksPending = () => typeof window.thanksHintPending === 'function' && window.thanksHintPending();
+    while (introPending() || thanksPending() || document.querySelector('.thanks-tour, .tour-overlay, dialog[open], #holiday-settings')) {
       await sleep(1000);
     }
     if (document.hidden || getFlag(HINT_KEY) || !els.open.offsetParent) return;

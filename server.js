@@ -550,7 +550,7 @@ function parseTaskPayload(payload, { admin = false } = {}) {
   for (const day of DAYS) {
     let value = parseFloat(String(payload[day] ?? 0).replace(',', '.'));
     if (!Number.isFinite(value)) value = 0;
-    result[day] = Math.max(0, value);
+    result[day] = Math.min(24, Math.max(0, value));
   }
   return result;
 }

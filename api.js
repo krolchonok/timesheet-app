@@ -105,12 +105,19 @@ function parseHours(value) {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+const MAX_DAY_HOURS = 24;
+
+function clampHours(n) {
+  return Math.min(MAX_DAY_HOURS, Math.max(0, Number(n) || 0));
+}
+
 function rowTotal(row) {
   return DAYS.reduce((sum, day) => sum + parseHours(row[day]), 0);
 }
 
 function formatHours(n) {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+  const value = Number(n) || 0;
+  return String(Math.round(value * 100) / 100);
 }
 
 function emptyTask(defaultFio = '', weekStart = getCurrentWeekStart()) {
@@ -990,6 +997,10 @@ async function persistTaskOrder(orderedIds) {
     });
     wrap.querySelector('[data-holiday-settings-close]').addEventListener('click', closeHolidaySettings);
   }
+
+  // Приветствие появляется с задержкой, поэтому «ещё не видел» = «скоро покажем».
+  // Подсказки «Пожалуйста» и снежка ждут по этому признаку, чтобы не накладываться.
+  window.holidayIntroPending = () => !introSeen() || Boolean(document.getElementById('holiday-intro'));
 
   function boot() {
     const fx = migrateExistingHoliday();

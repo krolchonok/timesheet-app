@@ -291,8 +291,8 @@ function bindTaskRowInputs(row, tr) {
       autoGrowTextarea(input);
       input.addEventListener('input', () => autoGrowTextarea(input));
     }
-    input.addEventListener('input', () => onCellChange(row.id, input, tr));
-    input.addEventListener('change', () => onCellChange(row.id, input, tr));
+    input.addEventListener('input', () => onCellChange(row.id, input, tr, false));
+    input.addEventListener('change', () => onCellChange(row.id, input, tr, true));
   });
 }
 
@@ -648,14 +648,14 @@ function render() {
     : `${rows.length} задач · показано ${shownPeople} из ${completion?.total || 0}`;
 }
 
-function onCellChange(taskId, input, tr) {
+function onCellChange(taskId, input, tr, commit = true) {
   const row = rows.find((item) => item.id === taskId);
   if (!row) return;
 
   const field = input.dataset.field;
   if (DAYS.includes(field)) {
-    row[field] = parseHours(input.value);
-    input.value = formatHours(row[field]);
+    row[field] = clampHours(parseHours(input.value));
+    if (commit) input.value = formatHours(row[field]);
     tr.querySelector('.row-total').textContent = formatHours(rowTotal(row));
     const section = tr.closest('.user-section');
     if (section) {

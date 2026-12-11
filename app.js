@@ -126,8 +126,8 @@ function bindRowInputs(row, tr, allowDelete) {
       autoGrowTextarea(input);
       input.addEventListener('input', () => autoGrowTextarea(input));
     }
-    input.addEventListener('input', () => onCellChange(row.id, input, tr));
-    input.addEventListener('change', () => onCellChange(row.id, input, tr));
+    input.addEventListener('input', () => onCellChange(row.id, input, tr, false));
+    input.addEventListener('change', () => onCellChange(row.id, input, tr, true));
   });
 
   tr.querySelectorAll('.cell-select').forEach((select) => {
@@ -264,14 +264,16 @@ function render() {
   refreshTextareaHeights(tasksLayout || document);
 }
 
-function onCellChange(taskId, input, tr) {
+function onCellChange(taskId, input, tr, commit = true) {
   const row = rows.find((item) => item.id === taskId);
   if (!row) return;
 
   const field = input.dataset.field;
   if (DAYS.includes(field)) {
-    row[field] = parseHours(input.value);
-    input.value = formatHours(row[field]);
+    row[field] = clampHours(parseHours(input.value));
+    // Переписываем поле только при фиксации (blur/Enter): во время набора
+    // это ломало ввод «2.5» и не давало стереть «0».
+    if (commit) input.value = formatHours(row[field]);
   } else {
     row[field] = input.value;
   }
@@ -887,10 +889,25 @@ async function importScheduleFile(file) {
     renderHintStep();
   }
 
-  // не перекрываем новогоднее приветствие: ждём, пока оно закроется
-  let hintTries = 0;
+  // для подсказки снежка: тур «Пожалуйста» ещё впереди или идёт сейчас
+  window.thanksHintPending = () => {
+    if (hintLayer) return true;
+    try {
+      return !localStorage.getItem(HINT_KEY) && Boolean(els.open && document.getElementById('btn-greeting'));
+    } catch (_) {
+      return false;
+    }
+  };
+
+  // не перекрываем новогоднее приветствие (оно появляется с задержкой) и открытые окна
+  function onboardingBusy() {
+    const introPending = typeof window.holidayIntroPending === 'function'
+      ? window.holidayIntroPending()
+      : Boolean(document.getElementById('holiday-intro'));
+    return introPending || Boolean(document.querySelector('dialog[open], .tour-overlay, #holiday-settings'));
+  }
   (function waitForIntro() {
-    if (document.getElementById('holiday-intro') && hintTries++ < 90) {
+    if (onboardingBusy()) {
       window.setTimeout(waitForIntro, 1000);
       return;
     }
