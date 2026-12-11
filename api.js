@@ -1209,3 +1209,69 @@ async function persistTaskOrder(orderedIds) {
     if (event.target === dialog) dialog.close();
   });
 })();
+
+// ── Праздничное меню под ёлкой: «Пожалуйста», снежки, поздравления, итоги, настройки ──
+(function () {
+  const wrap = document.getElementById('fun-menu');
+  const fab = document.getElementById('fun-fab');
+  const panel = document.getElementById('fun-menu-panel');
+  if (!wrap || !fab || !panel) return;
+
+  const items = () => [...panel.querySelectorAll('.fun-menu__item:not([disabled])')];
+  const isOpen = () => !panel.classList.contains('hidden');
+
+  function open(focusFirst) {
+    panel.classList.remove('hidden');
+    wrap.classList.add('fun-menu--open');
+    fab.setAttribute('aria-expanded', 'true');
+    if (focusFirst) items()[0]?.focus();
+  }
+
+  function close(returnFocus) {
+    if (!isOpen()) return;
+    panel.classList.add('hidden');
+    wrap.classList.remove('fun-menu--open');
+    fab.setAttribute('aria-expanded', 'false');
+    if (returnFocus) fab.focus();
+  }
+
+  window.funMenu = { open, close };
+
+  fab.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (isOpen()) close(false);
+    else open(event.detail === 0); // с клавиатуры — сразу фокус на первый пункт
+  });
+
+  // пункт сработал (его обработчик открывает своё окно) — меню закрываем
+  panel.addEventListener('click', (event) => {
+    if (event.target.closest('.fun-menu__item')) close(false);
+  });
+
+  // pointerdown в фазе захвата: закрываемся, даже если чужая кнопка гасит click
+  document.addEventListener('pointerdown', (event) => {
+    if (isOpen() && !wrap.contains(event.target)) close(false);
+  }, true);
+  document.addEventListener('focusin', (event) => {
+    if (isOpen() && !wrap.contains(event.target)) close(false);
+  });
+
+  panel.addEventListener('keydown', (event) => {
+    const list = items();
+    const index = list.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      list[(index + step + list.length) % list.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      (event.key === 'Home' ? list[0] : list[list.length - 1])?.focus();
+    } else if (event.key === 'Tab') {
+      close(false);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen()) close(true);
+  });
+})();

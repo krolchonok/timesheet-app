@@ -138,18 +138,6 @@
 
         <button type="button" class="btn btn--ghost btn--small" id="btn-history" title="Отменить свои изменения">↶ История</button>
 
-        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Итоги года</button>
-
-        <button type="button" class="btn btn--ghost btn--small thanks-btn" id="btn-thanks">
-          <span class="thanks-btn__icon" aria-hidden="true">✦</span>
-          Пожалуйста
-        </button>
-
-        <button type="button" class="btn btn--ghost btn--small snow-btn" id="btn-snowball">
-          <span class="snow-btn__icon" aria-hidden="true">❄</span>
-          Снежок
-        </button>
-
         <div class="more-menu" id="more-menu">
           <button type="button" class="btn btn--secondary btn--small more-menu__toggle" id="more-menu-toggle" aria-expanded="false" aria-haspopup="true">Ещё</button>
           <div class="more-menu__panel hidden" id="more-menu-panel" role="menu">
@@ -158,7 +146,6 @@
             <button type="button" class="more-menu__item" id="btn-add-downtime" role="menuitem" disabled>+ Простой</button>
             <button type="button" class="more-menu__item" id="btn-tour" role="menuitem">Инструкция</button>
             <button type="button" class="more-menu__item" id="btn-report-problem" role="menuitem">Жалоба…</button>
-            <button type="button" class="more-menu__item" id="btn-holiday-settings" role="menuitem">Новогодние настройки</button>
             <button type="button" class="more-menu__item theme-toggle" id="theme-toggle" role="menuitem"></button>
             <a href="/login" class="more-menu__item" role="menuitem">Админ</a>
           </div>
@@ -296,7 +283,33 @@
     </form>
   </dialog>
 
-  <button type="button" class="tree-fab" id="btn-greeting" aria-label="Случайное поздравление" title="Случайное поздравление">
+  <!-- Праздничное меню: всё неформальное живёт здесь, а не среди рабочих кнопок шапки -->
+  <div class="fun-menu" id="fun-menu">
+    <div class="fun-menu__panel hidden" id="fun-menu-panel" role="menu" aria-label="Праздничное меню">
+      <p class="fun-menu__title">Для настроения</p>
+      <button type="button" class="fun-menu__item" id="btn-thanks" role="menuitem">
+        <span class="fun-menu__icon fun-menu__icon--thanks" aria-hidden="true">✦</span>
+        <span class="fun-menu__text"><b>Сказать «Пожалуйста»</b><small>Тёплые слова коллеге, можно анонимно</small></span>
+      </button>
+      <button type="button" class="fun-menu__item" id="btn-snowball" role="menuitem">
+        <span class="fun-menu__icon fun-menu__icon--snow" aria-hidden="true">❄</span>
+        <span class="fun-menu__text"><b>Кинуть снежок</b><small>Прилетит коллеге прямо на экран</small></span>
+      </button>
+      <button type="button" class="fun-menu__item" id="btn-greeting" role="menuitem">
+        <span class="fun-menu__icon fun-menu__icon--greeting" aria-hidden="true">🎄</span>
+        <span class="fun-menu__text"><b>Случайное поздравление</b><small>Что пишут друг другу коллеги</small></span>
+      </button>
+      <button type="button" class="fun-menu__item" id="btn-top" role="menuitem">
+        <span class="fun-menu__icon fun-menu__icon--top" aria-hidden="true">🏆</span>
+        <span class="fun-menu__text"><b>Итоги года</b><small>Анонимный топ команды</small></span>
+      </button>
+      <div class="fun-menu__sep" role="separator"></div>
+      <button type="button" class="fun-menu__item fun-menu__item--quiet" id="btn-holiday-settings" role="menuitem">
+        <span class="fun-menu__icon" aria-hidden="true">⚙</span>
+        <span class="fun-menu__text"><b>Новогодние настройки</b><small>Тема, ёлка, гирлянда, снег</small></span>
+      </button>
+    </div>
+    <button type="button" class="tree-fab" id="fun-fab" aria-haspopup="menu" aria-expanded="false" aria-controls="fun-menu-panel" aria-label="Праздничное меню" title="Праздничное меню">
     <svg viewBox="0 0 48 58" aria-hidden="true">
       <path d="M24 3 L36 20 H29 L40 35 H31 L44 51 H4 L17 35 H8 L19 20 H12 Z" fill="#1b6049"/>
       <path d="M24 3 L36 20 H29 L40 35 H31 L44 51 H4 L17 35 H8 L19 20 H12 Z" fill="none" stroke="#0f3d2e" stroke-width="1.2" stroke-linejoin="round"/>
@@ -307,6 +320,7 @@
       <circle cx="33" cy="45" r="1.8" fill="#fcfdf9"/><circle cx="23" cy="15" r="1.8" fill="#a03d4a"/>
     </svg>
   </button>
+  </div>
 
   <dialog class="modal top-dialog" id="top-dialog" aria-labelledby="top-title">
     <div class="top-dialog__inner">

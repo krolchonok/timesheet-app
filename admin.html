@@ -103,8 +103,6 @@
 
       <div class="v2-chrome__actions">
         <button type="button" class="btn btn--secondary btn--small" id="btn-export">Экспорт CSV</button>
-        <button type="button" class="btn btn--ghost btn--small top-btn" id="btn-top"><span aria-hidden="true">🏆</span> Итоги года</button>
-        <button type="button" class="btn btn--ghost btn--small" id="btn-holiday-settings">Новогодние настройки</button>
         <button type="button" class="theme-toggle" id="theme-toggle"></button>
         <button type="button" class="btn btn--ghost btn--small" id="btn-logout">Выйти</button>
         <span class="user-badge" id="user-badge"></span>
@@ -204,6 +202,33 @@
 
     <div id="users-list" class="users-list"></div>
     <p class="empty-hint hidden" id="empty-hint">Задач пока нет</p>
+  </div>
+
+
+  <div class="fun-menu" id="fun-menu">
+    <div class="fun-menu__panel hidden" id="fun-menu-panel" role="menu" aria-label="Праздничное меню">
+      <p class="fun-menu__title">Для настроения</p>
+      <button type="button" class="fun-menu__item" id="btn-top" role="menuitem">
+        <span class="fun-menu__icon fun-menu__icon--top" aria-hidden="true">🏆</span>
+        <span class="fun-menu__text"><b>Итоги года</b><small>Анонимный топ команды</small></span>
+      </button>
+      <div class="fun-menu__sep" role="separator"></div>
+      <button type="button" class="fun-menu__item fun-menu__item--quiet" id="btn-holiday-settings" role="menuitem">
+        <span class="fun-menu__icon" aria-hidden="true">⚙</span>
+        <span class="fun-menu__text"><b>Новогодние настройки</b><small>Тема, ёлка, гирлянда, снег</small></span>
+      </button>
+    </div>
+    <button type="button" class="tree-fab" id="fun-fab" aria-haspopup="menu" aria-expanded="false" aria-controls="fun-menu-panel" aria-label="Праздничное меню" title="Праздничное меню">
+    <svg viewBox="0 0 48 58" aria-hidden="true">
+      <path d="M24 3 L36 20 H29 L40 35 H31 L44 51 H4 L17 35 H8 L19 20 H12 Z" fill="#1b6049"/>
+      <path d="M24 3 L36 20 H29 L40 35 H31 L44 51 H4 L17 35 H8 L19 20 H12 Z" fill="none" stroke="#0f3d2e" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="21" y="51" width="6" height="6" rx="1" fill="#7a5230"/>
+      <path d="M24 0 l1.6 3.6 3.9.4 -2.9 2.6 .8 3.9 -3.4-2 -3.4 2 .8-3.9 -2.9-2.6 3.9-.4z" fill="#e6b95e"/>
+      <circle cx="19" cy="26" r="2.1" fill="#a03d4a"/><circle cx="29" cy="31" r="2.1" fill="#e6b95e"/>
+      <circle cx="15" cy="41" r="2.1" fill="#e6b95e"/><circle cx="26" cy="44" r="2.1" fill="#a03d4a"/>
+      <circle cx="33" cy="45" r="1.8" fill="#fcfdf9"/><circle cx="23" cy="15" r="1.8" fill="#a03d4a"/>
+    </svg>
+  </button>
   </div>
 
   <dialog class="modal top-dialog" id="top-dialog" aria-labelledby="top-title">

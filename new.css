@@ -976,16 +976,6 @@ html.holiday-anim-tree .holiday-tree {
 }
 
 /* ── Спасибо коллегам и случайное поздравление ── */
-.thanks-btn {
-  position: relative;
-  gap: 6px;
-}
-
-.thanks-btn__icon {
-  color: #c49b58;
-  font-size: 0.9em;
-}
-
 .thanks-dialog,
 .greeting-dialog {
   width: min(460px, calc(100% - 32px));
@@ -1084,8 +1074,7 @@ html.holiday-anim-tree .holiday-tree {
   transform: translateY(-1px);
 }
 
-.thanks-chip:focus-visible,
-.thanks-btn:focus-visible {
+.thanks-chip:focus-visible {
   outline: 2px solid #1b6049;
   outline-offset: 2px;
 }
@@ -1358,8 +1347,6 @@ html.holiday-anim-tree .holiday-tree {
 }
 
 /* ── Анонимный топ сотрудников ── */
-.top-btn { gap: 4px; }
-
 .top-dialog {
   width: min(640px, calc(100% - 32px));
   max-width: 640px;
@@ -1565,21 +1552,11 @@ html.holiday-anim-tree .holiday-tree {
 body:has(dialog[open]) .holiday-garland__glow,
 body:has(dialog[open]) .holiday-snow i,
 body:has(dialog[open]) .holiday-tree,
-body:has(dialog[open]) .tree-fab,
-body:has(dialog[open]) .thanks-btn--hint {
+body:has(dialog[open]) .tree-fab {
   animation-play-state: paused;
 }
 
 /* ── Снежки: кнопка, диалог и эффекты прилёта ── */
-.snow-btn {
-  gap: 6px;
-}
-
-.snow-btn__icon {
-  color: #5a9bc4;
-  font-size: 0.95em;
-}
-
 .snow-dialog__hint {
   margin: 0 0 12px;
   font-size: 0.82rem;
@@ -1827,63 +1804,6 @@ body:has(dialog[open]) .thanks-btn--hint {
   color: #5e7768;
 }
 
-/* Подсказка про кнопку «Снежок» */
-.snow-btn--hint {
-  animation: snow-btn-pulse 1.4s ease-in-out infinite;
-  border-color: #5a9bc4;
-}
-
-@keyframes snow-btn-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(90, 155, 196, 0.55); }
-  50% { box-shadow: 0 0 0 8px rgba(90, 155, 196, 0); }
-}
-
-.snow-hint {
-  position: fixed;
-  z-index: 55;
-  padding: 12px 14px;
-  border: 1px solid #5a9bc4;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgba(40, 80, 110, 0.28);
-  color: #19382f;
-  animation: thanks-dialog-in 0.3s ease both;
-}
-
-.snow-hint::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: var(--arrow-x, 50%);
-  width: 14px;
-  height: 14px;
-  border-top: 1px solid #5a9bc4;
-  border-left: 1px solid #5a9bc4;
-  background: #fff;
-  transform: translateX(-50%) rotate(45deg);
-}
-
-.snow-hint__title {
-  margin: 0 0 4px;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.snow-hint__text {
-  margin: 0 0 10px;
-  font-size: 0.82rem;
-  line-height: 1.4;
-  color: #4a6355;
-}
-
-body:has(dialog[open]) .snow-btn--hint {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .snow-btn--hint { animation: none; }
-}
-
 /* ── Локальная история изменений ── */
 .history-dialog {
   width: min(560px, calc(100% - 32px));
@@ -2044,3 +1964,158 @@ textarea.cell-input {
     max-width: calc(100vw - 72px);
   }
 }
+
+
+/* ── Праздничное меню под ёлкой ──
+   Всё неформальное (благодарности, снежки, поздравления, итоги, настройки) —
+   здесь, а шапка остаётся рабочей. */
+.fun-menu {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+}
+
+.fun-menu .tree-fab {
+  position: relative;
+  right: auto;
+  bottom: auto;
+}
+
+.fun-menu--open .tree-fab {
+  animation: none;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 4px rgba(196, 155, 88, 0.28), 0 12px 28px rgba(25, 56, 47, 0.34);
+}
+
+.fun-menu__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(300px, calc(100vw - 40px));
+  padding: 8px;
+  border: 1px solid #d9c49b;
+  border-radius: 16px;
+  background: #fcfdf9;
+  box-shadow: 0 16px 40px rgba(25, 56, 47, 0.24);
+  transform-origin: calc(100% - 31px) 100%;
+  animation: fun-menu-in 0.18s ease-out both;
+}
+
+.fun-menu__panel.hidden { display: none; }
+
+/* хвостик к ёлке */
+.fun-menu__panel::after {
+  content: '';
+  position: absolute;
+  right: 24px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid #d9c49b;
+  border-bottom: 1px solid #d9c49b;
+  background: #fcfdf9;
+  transform: rotate(45deg);
+}
+
+@keyframes fun-menu-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.fun-menu__title {
+  margin: 4px 8px 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a07a3c;
+}
+
+.fun-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #19382f;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.fun-menu__item:hover,
+.fun-menu__item:focus-visible {
+  background: #eef4ee;
+  outline: none;
+}
+
+.fun-menu__item:focus-visible {
+  box-shadow: inset 0 0 0 2px #1b6049;
+}
+
+.fun-menu__icon {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #eef2ec;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.fun-menu__icon--thanks { background: #f8efdc; color: #b8873a; }
+.fun-menu__icon--snow { background: #e5f0f8; color: #4b8db8; }
+.fun-menu__icon--greeting { background: #e3f0e8; }
+.fun-menu__icon--top { background: #fbf1d8; }
+
+.fun-menu__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fun-menu__text b {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fun-menu__text small {
+  font-size: 0.76rem;
+  line-height: 1.3;
+  color: #5e7768;
+}
+
+.fun-menu__item--quiet .fun-menu__icon {
+  background: transparent;
+  color: #5e7768;
+}
+
+.fun-menu__sep {
+  height: 1px;
+  margin: 6px 8px;
+  background: #e3e9e1;
+}
+
+@media (max-width: 640px) {
+  .fun-menu { right: 12px; bottom: 12px; }
+  .fun-menu .tree-fab { width: 52px; height: 52px; }
+  .fun-menu .tree-fab svg { width: 32px; height: 39px; }
+  .fun-menu__panel::after { right: 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fun-menu__panel { animation: none; }
+}
+
+/* пока открыт диалог, ёлка не лезет поверх него */
+body:has(dialog[open]) .fun-menu { z-index: 1; }
+
+/* запас снизу: последние строки и кнопки можно докрутить из-под ёлки */
+body:has(.fun-menu) .app--v2 { padding-bottom: 100px; }

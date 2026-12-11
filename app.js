@@ -770,23 +770,16 @@ async function importScheduleFile(file) {
 
   // Инструкция при первом заходе: огромная красная стрелка на кнопки.
   // Ключ v2: у тех, кто видел старую подсказку, показывается снова.
-  const HINT_KEY = 'timesheet-thanks-hint-v2';
+  const HINT_KEY = 'timesheet-thanks-hint-v3';
   const ARROW_SVG = `<svg viewBox="0 0 100 140" aria-hidden="true">
     <path d="M50 4 L96 62 H68 V136 H32 V62 H4 Z" fill="#e0243a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
   </svg>`;
   const HINT_STEPS = [
     {
-      target: () => els.open,
-      place: 'below',
-      title: 'Скажите коллеге «Пожалуйста»',
-      text: 'Нажмите эту кнопку, выберите кому и напишите пару слов. Можно отправить анонимно.',
-      button: 'Дальше',
-    },
-    {
-      target: () => document.getElementById('btn-greeting'),
+      target: () => document.getElementById('fun-fab'),
       place: 'above',
-      title: 'Читайте тёплые слова',
-      text: 'Ёлка показывает случайное пожелание от коллег. Нажимайте «Ещё одно» — каждый раз новое.',
+      title: 'Всё праздничное — под ёлкой',
+      text: 'Сказать коллеге «Пожалуйста», кинуть снежок, почитать поздравления и итоги года — в этом меню. Рабочие кнопки наверху остались только для дела.',
       button: 'Понятно',
     },
   ];
@@ -861,7 +854,7 @@ async function importScheduleFile(file) {
     const step = HINT_STEPS[hintStep];
     hintLayer.querySelector('.thanks-tour__title').textContent = step.title;
     hintLayer.querySelector('.thanks-tour__text').textContent = step.text;
-    hintLayer.querySelector('.thanks-tour__count').textContent = `${hintStep + 1} из ${HINT_STEPS.length}`;
+    hintLayer.querySelector('.thanks-tour__count').textContent = HINT_STEPS.length > 1 ? `${hintStep + 1} из ${HINT_STEPS.length}` : 'под ёлкой';
     hintLayer.querySelector('.thanks-tour__next').textContent = step.button;
     // перезапускаем анимацию появления стрелки
     const arrow = hintLayer.querySelector('.thanks-tour__arrow');
@@ -877,11 +870,11 @@ async function importScheduleFile(file) {
     } catch (_) {
       return;
     }
-    if (hintLayer || !els.open || !document.getElementById('btn-greeting')) return;
+    if (hintLayer || !document.getElementById('fun-fab')) return;
     hintLayer = document.createElement('div');
     hintLayer.className = 'thanks-tour';
     hintLayer.setAttribute('role', 'dialog');
-    hintLayer.setAttribute('aria-label', 'Инструкция: как сказать «Пожалуйста»');
+    hintLayer.setAttribute('aria-label', 'Подсказка: праздничное меню');
     hintLayer.innerHTML = `
       <div class="thanks-tour__spot"></div>
       <div class="thanks-tour__arrow">${ARROW_SVG}</div>
@@ -911,7 +904,7 @@ async function importScheduleFile(file) {
   window.thanksHintPending = () => {
     if (hintLayer) return true;
     try {
-      return !localStorage.getItem(HINT_KEY) && Boolean(els.open && document.getElementById('btn-greeting'));
+      return !localStorage.getItem(HINT_KEY) && Boolean(document.getElementById('fun-fab'));
     } catch (_) {
       return false;
     }
