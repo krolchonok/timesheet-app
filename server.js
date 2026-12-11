@@ -1331,6 +1331,14 @@ for (const file of STATIC_FILES) {
   app.get(`/${file}`, (req, res) => res.sendFile(path.join(BASE_DIR, file)));
 }
 
+const FONT_FILES = new Set(['golos-text-cyrillic.woff2', 'golos-text-cyrillic-ext.woff2', 'golos-text-latin.woff2', 'golos-text-latin-ext.woff2']);
+app.get('/fonts/:file', (req, res) => {
+  if (!FONT_FILES.has(req.params.file)) return res.status(404).end();
+  res.type('font/woff2');
+  // файлы шрифта не меняются — кэшируем надолго
+  res.sendFile(path.join(BASE_DIR, 'fonts', req.params.file), { maxAge: '365d', immutable: true });
+});
+
 app.get('/vendor/xlsx.full.min.js', (req, res) => {
   const localVendor = path.join(BASE_DIR, 'vendor', 'xlsx.full.min.js');
   const npmVendor = path.join(BASE_DIR, 'node_modules', 'xlsx', 'dist', 'xlsx.full.min.js');
